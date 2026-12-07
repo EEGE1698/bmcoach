@@ -22,7 +22,7 @@
 
 ## 目前狀態（2026-12-07）
 
-- 版本 0.1.0（20261207c）。Rust 測試 187 條、Python 測試 20 條、打包版瀏覽器測試全部通過。
+- 版本 0.1.0（20261207d）。Rust 測試 189 條、Python 測試 20 條、打包版瀏覽器測試全部通過（Linux）；GitHub 上的自動測試跑 Linux、Windows、macOS。
 - **真實影片還沒跑過**：沒有下載模型權重，所有準確度數字都來自程式自己產生的合成資料，偏樂觀。
 - 規格沒有全部完成：2026-11-23 核對時，F1–F25 沒有任何一項完全完成。已通的是主幹（匯入、感知、對時、標定、三角化、證據分級、報告與介面）；還沒做的是疲勞、回合與比分、示範與雙骨架、處方與週計畫、基準庫與選手庫、對手與雙打分析等。
 - 還沒做：Windows 的外掛寫入限制與孤兒外掛清理、外掛目錄簽章。
@@ -32,10 +32,10 @@
 需要 Rust 穩定版；影片轉骨架另外需要 Python 3.9 以上與 ffmpeg。
 
 ```sh
-cargo build --workspace                 # 開發版
+cargo build --workspace                 # 開發版（也建好端到端測試要用的外掛）
 ./target/debug/bmcoach demo /tmp/bm     # 指令列跑示範
 ./target/debug/bmcoach                  # 開介面
-cargo test --workspace                  # 單元＋端到端測試
+cargo test --workspace                  # 單元＋端到端測試（先 build，不然端到端會略過）
 ```
 
 完整的指令、打包、測試與設計原則見 [使用與開發說明](docs/USAGE.md)。

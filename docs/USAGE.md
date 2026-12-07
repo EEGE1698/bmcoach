@@ -75,6 +75,7 @@ bmcoach demo [資料夾] [--full]
 ## 測試
 
 ```sh
+cargo build --workspace       # 先建外掛執行檔：cargo test 不會建其他套件的執行檔，沒建的話端到端測試會略過（CI 上直接判失敗）
 cargo test --workspace        # 單元測試＋端到端（真的啟動主程式、外掛、介面伺服器）
 ./scripts/c-smoke.sh          # C 介面煙霧測試
 ./scripts/ui-test.sh          # 介面測試（需要 Python Playwright＋Chrome）

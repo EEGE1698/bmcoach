@@ -370,6 +370,7 @@ mod tests {
     fn locations() {
         assert_eq!(join_location("https://x.org/repo/catalog.json", "a@1/run"), "https://x.org/repo/a@1/run");
         assert_eq!(join_location("/r/catalog.json", "https://y/z"), "https://y/z");
-        assert_eq!(join_location("/r/catalog.json", "a/b"), "/r/a/b");
+        // 本機路徑照作業系統的規則接：Windows 會得到 /r\a/b（混合分隔符，一樣能開）
+        assert_eq!(Path::new(&join_location("/r/catalog.json", "a/b")), Path::new("/r").join("a/b"));
     }
 }
