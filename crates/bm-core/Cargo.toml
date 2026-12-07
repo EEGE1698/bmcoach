@@ -1,0 +1,11 @@
+[package]
+name = "bm-core"
+description = "羽球 AI 教練：核心資料模型與外掛協定（輕量，只依賴 serde）"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

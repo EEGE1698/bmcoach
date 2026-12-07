@@ -1,0 +1,16 @@
+[package]
+name = "bm-ffi"
+description = "C ABI：讓 C／C++／其他語言直接呼叫核心運算（單應、聲音對時、證據等級）"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+bm-core.workspace = true
+bm-geom.workspace = true
+bm-signal.workspace = true
+serde_json.workspace = true

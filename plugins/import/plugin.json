@@ -1,0 +1,40 @@
+{
+  "protocol": 1,
+  "id": "import",
+  "version": "0.1.0",
+  "title_zh": "匯入感知資料",
+  "description_zh": "把感知合約 JSONL 或 Good-Badminton 輸出轉成系統內部格式（骨架二進位檔、球場角點、球、標註）。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "scan",
+  "entry": "bm-plug-import",
+  "requires": [
+    {
+      "kind": "perception_contract",
+      "any_of": "source",
+      "hint_zh": "需要感知資料（bmcoach.perception JSONL）或 Good-Badminton 輸出資料夾"
+    },
+    {
+      "kind": "gb_output",
+      "any_of": "source",
+      "hint_zh": "需要感知資料（bmcoach.perception JSONL）或 Good-Badminton 輸出資料夾"
+    }
+  ],
+  "produces": [
+    "video_meta",
+    "pose2d",
+    "wrists2d",
+    "court_corners",
+    "shuttle2d",
+    "outcomes",
+    "high_fps",
+    "racket2d",
+    "multicam"
+  ],
+  "install": {
+    "group": "core",
+    "required": true,
+    "recommended": true,
+    "depends": []
+  }
+}

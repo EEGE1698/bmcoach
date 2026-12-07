@@ -1,0 +1,15 @@
+[package]
+name = "bm-plug-audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bm-plug-audio"
+path = "src/main.rs"
+
+[dependencies]
+bm-core.workspace = true
+serde_json.workspace = true
+bm-signal.workspace = true

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="bm-token" content="__BM_TOKEN__">
+<title>羽球教練</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317634c'/%3E%3Cpath d='M16 5l6 13h-12z' fill='%23f3cf3f'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/" aria-label="羽球教練首頁">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l7 14H9z" fill="#e9cc64"/><path d="M12 10l4 8M20 10l-4 8" stroke="#485e55" stroke-width="1.2"/><circle cx="16" cy="22.5" r="5.5" fill="#fff"/></svg>
+    羽球教練
+  </a>
+  <span class="spacer"></span>
+  <button class="pill" id="install-pill" hidden aria-haspopup="dialog" aria-controls="install-pop">
+    <svg class="ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="bg" cx="10" cy="10" r="8"/><circle class="fg" cx="10" cy="10" r="8" stroke-dasharray="50.3" stroke-dashoffset="50.3"/></svg>
+    <span id="install-pill-text">安裝中</span>
+  </button>
+  <a class="top-link" href="#/progress">進步</a>
+  <a class="top-link" href="#/features">功能</a>
+</header>
+<div class="banner" id="offline" role="alert" hidden>連不到主程式。執行 bmcoach 的視窗被關掉了嗎？重新開啟後再重新整理這一頁。</div>
+<div class="popover" id="install-pop" role="dialog" aria-label="安裝進度" hidden></div>
+<main id="view" tabindex="-1"></main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "protocol": 1,
+  "id": "court",
+  "version": "0.1.0",
+  "title_zh": "球場標定",
+  "description_zh": "由球場角點（與其他已知點）求畫面↔球場的單應矩陣，並估計相機位置與焦距。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "scan",
+  "entry": "bm-plug-court",
+  "requires": [
+    {
+      "kind": "court_corners",
+      "min_quality": 0.3,
+      "hint_zh": "畫面要拍到四個場角（感知資料要有 court 那一行）→ 球場座標、步點、站位"
+    },
+    {
+      "kind": "video_meta",
+      "optional": true
+    }
+  ],
+  "produces": [
+    "court_map"
+  ],
+  "install": {
+    "group": "core",
+    "required": true,
+    "recommended": true,
+    "depends": [
+      "import"
+    ]
+  }
+}

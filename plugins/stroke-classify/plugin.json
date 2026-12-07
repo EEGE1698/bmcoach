@@ -1,0 +1,21 @@
+{
+  "protocol": 1,
+  "id": "stroke-classify",
+  "version": "0.1.0",
+  "title_zh": "球種分類與正反手",
+  "description_zh": "每一拍是殺球、高遠、切球、挑球、網前、平抽或推球，以及正手還是反手、上手還是下手。有球的 3D 軌跡最準；單機位只能粗分。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "initial",
+  "entry": "bm-plug-stroke-classify",
+  "requires": [
+    { "kind": "hits", "hint_zh": "需要擊球事件" },
+    { "kind": "shuttle3d", "any_of": "traj", "hint_zh": "需要球的 3D 軌跡（兩支機位）或球場標定（單機位粗分）" },
+    { "kind": "court_map", "any_of": "traj", "hint_zh": "需要球的 3D 軌跡（兩支機位）或球場標定（單機位粗分）" },
+    { "kind": "pose3d", "optional": true },
+    { "kind": "pose2d", "optional": true },
+    { "kind": "identity", "optional": true }
+  ],
+  "produces": ["stroke_types"],
+  "install": { "group": "tactics", "required": false, "recommended": true, "depends": ["hits"] }
+}

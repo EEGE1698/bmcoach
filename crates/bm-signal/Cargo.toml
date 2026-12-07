@@ -1,0 +1,11 @@
+[package]
+name = "bm-signal"
+description = "聲音對時、擊球聲偵測、零相位濾波（保留「看不到」）、DTW、峰值"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+bm-core.workspace = true
+rustfft.workspace = true
