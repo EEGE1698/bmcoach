@@ -1,0 +1,39 @@
+{
+  "protocol": 1,
+  "id": "triangulate",
+  "version": "0.1.0",
+  "title_zh": "3D 骨架、球與球拍重建",
+  "description_zh": "把多機位的 2D 骨架、球、球拍合成 3D：之後才能量膝蓋角度、身體轉動順序、球的真實高度與擊球點。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "deep",
+  "entry": "bm-plug-triangulate",
+  "requires": [
+    {
+      "kind": "multicam",
+      "min_n": 2,
+      "hint_zh": "需要至少兩支機位"
+    },
+    {
+      "kind": "multiview_calib",
+      "hint_zh": "需要多機位校正"
+    },
+    {
+      "kind": "hits",
+      "optional": true
+    }
+  ],
+  "produces": [
+    "pose3d",
+    "shuttle3d",
+    "racket3d"
+  ],
+  "install": {
+    "group": "multiview",
+    "required": false,
+    "recommended": true,
+    "depends": [
+      "multiview"
+    ]
+  }
+}

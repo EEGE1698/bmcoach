@@ -1,0 +1,27 @@
+{
+  "protocol": 1,
+  "id": "shuttle",
+  "version": "0.1.0",
+  "title_zh": "假設推算（早到會怎樣）",
+  "description_zh": "用含空氣阻力的飛行模型擬合球的 3D 軌跡，推算「早 0.15 秒擊球，擊球點會高多少」。只做時間平移，不生成身體動作。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "demo",
+  "entry": "bm-plug-shuttle",
+  "requires": [
+    {
+      "kind": "shuttle3d",
+      "min_n": 1,
+      "hint_zh": "需要球的 3D 軌跡：至少兩支機位同一段一起錄（多機位外掛）"
+    }
+  ],
+  "produces": [
+    "whatif"
+  ],
+  "install": {
+    "group": "demo",
+    "required": false,
+    "recommended": false,
+    "depends": []
+  }
+}

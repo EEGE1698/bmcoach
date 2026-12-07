@@ -1,0 +1,28 @@
+{
+  "protocol": 1,
+  "id": "perception-rtm",
+  "version": "0.0.0",
+  "title_zh": "影片轉骨架（高精度版，規劃中）",
+  "description_zh": "RTMPose 全身姿態＋球追蹤模型，比基本版準（尤其是腳尖、手腕與快速揮拍）。規劃中；現在請用「影片轉骨架（基本版）」。",
+  "kind": "analysis",
+  "status": "planned",
+  "stage": "scan",
+  "requires": [
+    {
+      "kind": "video",
+      "hint_zh": "匯入影片檔（手機錄的就可以）"
+    }
+  ],
+  "produces": [
+    "perception_contract"
+  ],
+  "warmup": "background",
+  "install": {
+    "group": "planned",
+    "required": false,
+    "recommended": false,
+    "depends": [
+      "import"
+    ]
+  }
+}

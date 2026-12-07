@@ -1,0 +1,18 @@
+{
+  "protocol": 1,
+  "id": "templates",
+  "version": "0.1.0",
+  "title_zh": "範本比對（找影子）",
+  "description_zh": "沒選人時跟內建基準比（文獻＋暫定）；選了想學的選手（從你下載的比賽影片建範本）就跟他比，並列出他的特點。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "deep",
+  "entry": "bm-plug-templates",
+  "run_last": true,
+  "requires": [
+    { "kind": "run_metrics", "hint_zh": "需要其他分析先產生數字" },
+    { "kind": "templates", "optional": true }
+  ],
+  "produces": [],
+  "install": { "group": "deep", "required": false, "recommended": true, "depends": ["footwork"] }
+}

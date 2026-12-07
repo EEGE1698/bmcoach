@@ -1,0 +1,26 @@
+{
+  "protocol": 1,
+  "id": "audio",
+  "version": "0.1.0",
+  "title_zh": "擊球聲偵測",
+  "description_zh": "從影片或 WAV 抽出聲音，偵測擊球聲的時間（約 1 ms 精度）。影片需要 ffmpeg；WAV 不需要。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "initial",
+  "entry": "bm-plug-audio",
+  "requires": [
+    {
+      "kind": "audio_source",
+      "hint_zh": "影片保留聲音，或另外提供 WAV → 擊球時間更準，之後也能多機位自動對時"
+    }
+  ],
+  "produces": [
+    "audio_onsets"
+  ],
+  "install": {
+    "group": "core",
+    "required": true,
+    "recommended": true,
+    "depends": []
+  }
+}

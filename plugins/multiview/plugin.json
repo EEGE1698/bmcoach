@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "id": "multiview",
+  "version": "0.1.0",
+  "title_zh": "多機位同步與校正",
+  "description_zh": "同一段比賽的多支機位：用擊球聲對齊時間（含時鐘誤差），用球場線估計每支相機的位置與焦距；球場前後標反會自動對調。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "deep",
+  "entry": "bm-plug-multiview",
+  "requires": [
+    { "kind": "multicam", "min_n": 2, "hint_zh": "同一段比賽至少兩支機位一起錄（每支都要看得到球場四個角）" }
+  ],
+  "produces": ["multiview_calib"],
+  "install": { "group": "multiview", "required": false, "recommended": true, "depends": ["import"] }
+}

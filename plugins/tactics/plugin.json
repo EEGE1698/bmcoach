@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "id": "tactics",
+  "version": "0.1.0",
+  "title_zh": "球風與戰術",
+  "description_zh": "分區的正反手選擇（例如後場左側多用反手還是繞頭頂）、回球是否太固定、攻守比例；也是跟想學的選手比較的基礎。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "deep",
+  "entry": "bm-plug-tactics",
+  "requires": [
+    { "kind": "stroke_types", "min_quality": 0.6, "hint_zh": "需要可信的球種分類：兩支機位（球的 3D 軌跡）" }
+  ],
+  "produces": [],
+  "install": { "group": "tactics", "required": false, "recommended": true, "depends": ["stroke-classify"] }
+}

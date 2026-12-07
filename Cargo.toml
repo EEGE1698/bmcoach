@@ -1,0 +1,72 @@
+[workspace]
+resolver = "2"
+members = [
+    # 核心：資料模型＋外掛協定（只依賴 serde）
+    "crates/bm-core",
+    # 主程式：外掛探索、能力圖排程、報告（只依賴 bm-core）
+    "crates/bm-host",
+    # 共用運算函式庫：只被需要的外掛連結，不進主程式
+    "crates/bm-geom",
+    "crates/bm-signal",
+    "crates/bm-kin",
+    "crates/bm-shuttle",
+    # C ABI：給其他語言或程式嵌入（選用）
+    "crates/bm-ffi",
+    # 外掛：各自是獨立執行檔，可單獨安裝
+    "plugins/import",
+    "plugins/court",
+    "plugins/audio",
+    "plugins/hits",
+    "plugins/footwork",
+    "plugins/contrast",
+    "plugins/shuttle",
+    "plugins/synth",
+    "plugins/court-anim",
+    "plugins/multiview",
+    "plugins/triangulate",
+    "plugins/landing-risk",
+    "plugins/kinetic-chain",
+    "plugins/stroke-classify",
+    "plugins/tactics",
+    "plugins/racket-pose",
+    "plugins/templates",
+    # 打包工具：產生極小主程式＋外掛庫（catalog.json）
+    "tools/bm-pack",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+nalgebra = { version = "0.33", default-features = false, features = ["std"] }
+rustfft = "6"
+bm-core = { path = "crates/bm-core" }
+bm-geom = { path = "crates/bm-geom" }
+bm-signal = { path = "crates/bm-signal" }
+bm-kin = { path = "crates/bm-kin" }
+bm-shuttle = { path = "crates/bm-shuttle" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# 發行版：主程式與外掛都盡量小（cargo build --profile dist）
+[profile.dist]
+inherits = "release"
+lto = "fat"
+opt-level = "z"
+codegen-units = 1
+strip = true
+
+[profile.dist.package.bm-signal]
+opt-level = 3
+
+[profile.dist.package.rustfft]
+opt-level = 3

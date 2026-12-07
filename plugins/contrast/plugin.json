@@ -1,0 +1,34 @@
+{
+  "protocol": 1,
+  "id": "contrast",
+  "version": "0.1.0",
+  "title_zh": "自己比自己",
+  "description_zh": "同一情境下，把你的好球和壞球分兩組比，找出時序上最早出現的差異。同身材、同機位、同一天，找到的差異一定是你做得到的。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "deep",
+  "entry": "bm-plug-contrast",
+  "requires": [
+    {
+      "kind": "first_steps",
+      "hint_zh": "需要步法分析的結果"
+    },
+    {
+      "kind": "outcomes",
+      "hint_zh": "需要知道哪些球打得好：球軌跡（之後自動判斷）或手動標註幾球"
+    },
+    {
+      "kind": "split_steps",
+      "optional": true
+    }
+  ],
+  "produces": [],
+  "install": {
+    "group": "deep",
+    "required": false,
+    "recommended": true,
+    "depends": [
+      "footwork"
+    ]
+  }
+}

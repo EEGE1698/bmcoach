@@ -1,0 +1,48 @@
+{
+  "protocol": 1,
+  "id": "perception",
+  "version": "0.1.0",
+  "title_zh": "影片轉骨架（基本版）",
+  "description_zh": "從影片找出場上的人、抓全身骨架（33 點，含腳跟、腳尖）、球場四個角與粗略的球位置，交給匯入功能。第一次使用會在背景建立 Python 環境並下載模型（約 41 MB，SHA-256 驗證）。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "scan",
+  "runtime": "python",
+  "entry": "perception.py",
+  "requires": [
+    {
+      "kind": "video",
+      "hint_zh": "匯入影片檔（手機錄的就可以；同一場的兩支以上影片＝多機位）"
+    }
+  ],
+  "produces": [
+    "perception_contract"
+  ],
+  "warmup": "background",
+  "install": {
+    "group": "core",
+    "required": false,
+    "recommended": true,
+    "depends": [
+      "import"
+    ],
+    "files": [
+      "perception.py"
+    ],
+    "downloads_zh": "第一次使用時下載：Python 套件 numpy、opencv-python-headless、onnxruntime；模型 YOLOX-S（35.9 MB）、BlazePose（5.6 MB），來源 OpenCV Zoo"
+  },
+  "downloads": [
+    {
+      "what_zh": "Python 套件（numpy、OpenCV、onnxruntime）",
+      "size_mb": 80
+    },
+    {
+      "what_zh": "模型（找人、骨架）",
+      "size_mb": 41
+    }
+  ],
+  "writes": [
+    "models",
+    "envs/perception"
+  ]
+}

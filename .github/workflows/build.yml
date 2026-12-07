@@ -1,0 +1,66 @@
+# 全平台建置與測試：Linux、Windows、macOS（Apple Silicon）。
+# 每個平台：單元＋端到端測試 → 感知外掛的 Python 測試 → 發行版建置 → 打包成可下載的資料夾。
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝 ffmpeg（Linux）
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: 安裝 ffmpeg（macOS）
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+
+      - name: 安裝 ffmpeg（Windows）
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Rust 測試（單元＋端到端）
+        run: cargo test --workspace
+
+      - name: C 介面煙霧測試
+        if: runner.os == 'Linux'
+        run: sh scripts/c-smoke.sh
+
+      - name: 感知外掛測試（Python；用假模型，不下載權重）
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.24" "opencv-python-headless>=4.8"
+          python plugins/perception/test_perception.py
+
+      - name: 發行版建置
+        run: cargo build --profile dist --workspace
+
+      - name: 打包
+        run: cargo run --release -q -p bm-pack -- --target-dir target/dist --out dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bmcoach-${{ runner.os }}-${{ runner.arch }}
+          path: dist/
+          if-no-files-found: error

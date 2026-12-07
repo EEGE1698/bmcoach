@@ -1,0 +1,43 @@
+{
+  "protocol": 1,
+  "id": "kinetic-chain",
+  "version": "0.1.0",
+  "title_zh": "發力鏈時序（手法）",
+  "description_zh": "殺球、高遠、切球的骨盆 → 軀幹 → 上臂 → 手肘 → 手腕速度峰值順序與時間差，找出「手臂先發力」這類斷掉的環節。建議用 100 fps 以上的影片；幀率較低時照算，時間差小於一幀的揮拍不下結論。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "deep",
+  "entry": "bm-plug-kinetic-chain",
+  "requires": [
+    {
+      "kind": "pose3d",
+      "hint_zh": "需要 3D 骨架：至少兩支機位同時錄"
+    },
+    {
+      "kind": "high_fps",
+      "hint_zh": "建議 100 fps 以上（手機慢動作 120／240 fps）；低於建議照算，分不出先後的揮拍會標「無法提供」",
+      "optional": true
+    },
+    {
+      "kind": "hits",
+      "hint_zh": "需要擊球事件"
+    },
+    {
+      "kind": "identity",
+      "hint_zh": "需要指定哪個是你"
+    },
+    {
+      "kind": "stroke_types",
+      "optional": true
+    }
+  ],
+  "produces": [],
+  "install": {
+    "group": "multiview",
+    "required": false,
+    "recommended": true,
+    "depends": [
+      "triangulate"
+    ]
+  }
+}

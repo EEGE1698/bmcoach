@@ -1,0 +1,70 @@
+{
+  "schema": "bmcoach.template/1",
+  "id": "baseline",
+  "name_zh": "基準（文獻＋暫定）",
+  "kind": "baseline",
+  "description_zh": "沒有選人時的預設比較對象。有文獻的指標寫出處；其他標「暫定」，之後用真實比賽影片建的範本取代。",
+  "metrics": {
+    "footwork.split_rate": {
+      "mean": 0.95,
+      "lo": 0.85,
+      "hi": 1.0,
+      "source_zh": "暫定：高水準選手幾乎每球都有墊步",
+      "better": "higher"
+    },
+    "footwork.split_land_s": {
+      "mean": 0.025,
+      "lo": -0.02,
+      "hi": 0.06,
+      "source_zh": "Hsueh、Pan、Tsai 2016（大學菁英）：墊步在對手擊球後 0.014–0.037 秒"
+    },
+    "footwork.first_step_s": {
+      "mean": 0.25,
+      "lo": 0.18,
+      "hi": 0.3,
+      "source_zh": "Shishido、Nishijima 2025（世錦賽男單前四名）：墊步到第一步平均 0.25 秒",
+      "better": "lower"
+    },
+    "kinetic.sequence_ok_rate": {
+      "mean": 0.9,
+      "lo": 0.8,
+      "hi": 1.0,
+      "source_zh": "近端到遠端的發力順序是高遠球、殺球研究的共識；比例為暫定",
+      "better": "higher"
+    },
+    "landing.valgus_events": {
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "source_zh": "Kimura 等 2010：上手擊球後單腳落地的膝外翻（內扣）是前十字韌帶受傷風險因子",
+      "better": "lower"
+    },
+    "racket.contact_forward_m": {
+      "mean": 0.3,
+      "lo": 0.1,
+      "hi": 0.6,
+      "source_zh": "暫定：上手擊球點在身體前上方",
+      "better": "higher"
+    },
+    "strokes.attack_ratio": {
+      "mean": 0.5,
+      "lo": 0.35,
+      "hi": 0.7,
+      "source_zh": "暫定"
+    },
+    "tactics.rear_left_backhand_rate": {
+      "mean": 0.3,
+      "lo": 0.0,
+      "hi": 0.5,
+      "source_zh": "暫定：後場左側能繞頭頂就用正手",
+      "better": "lower"
+    }
+  },
+  "traits_zh": [],
+  "sources": [
+    "Hsueh Y-C, Pan K-M, Tsai C-L (2016). Hop timing of split step and kinetics analysis of lower extremities in badminton start footwork. ISBS Proceedings.",
+    "Shishido H, Nishijima T (2025). Characteristics of split-step skills of the world's top athletes in badminton. PLOS ONE 20(1): e0316632.",
+    "Kimura Y et al. (2010). Increased knee valgus alignment and moment during single-leg landing after overhead stroke as a potential risk factor of ACL injury in badminton. Br J Sports Med."
+  ],
+  "created_unix": 0
+}

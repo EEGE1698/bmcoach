@@ -1,0 +1,43 @@
+{
+  "protocol": 1,
+  "id": "footwork",
+  "version": "0.1.0",
+  "title_zh": "步法：墊步與第一步",
+  "description_zh": "每次對手出手時，判斷有沒有分腿墊步、墊步落地時機、第一步多久出發；提出步法類發現。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "initial",
+  "entry": "bm-plug-footwork",
+  "requires": [
+    {
+      "kind": "receives",
+      "hint_zh": "需要擊球事件，並指定哪個是你（建立專案時加 --me <編號>）"
+    },
+    {
+      "kind": "pose2d",
+      "min_coverage": 0.3,
+      "hint_zh": "需要全身骨架（含腳踝）；Good-Badminton 只輸出雙手，要用全身姿態模型"
+    },
+    {
+      "kind": "court_map",
+      "optional": true
+    },
+    {
+      "kind": "pose3d",
+      "optional": true
+    }
+  ],
+  "produces": [
+    "split_steps",
+    "first_steps"
+  ],
+  "install": {
+    "group": "footwork",
+    "required": false,
+    "recommended": true,
+    "depends": [
+      "hits",
+      "court"
+    ]
+  }
+}

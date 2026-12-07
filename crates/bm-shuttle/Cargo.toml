@@ -1,0 +1,10 @@
+[package]
+name = "bm-shuttle"
+description = "羽球飛行物理：含空氣阻力的軌跡、擬合、假設推算"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+bm-core.workspace = true

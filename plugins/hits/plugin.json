@@ -1,0 +1,39 @@
+{
+  "protocol": 1,
+  "id": "hits",
+  "version": "0.1.0",
+  "title_zh": "擊球事件",
+  "description_zh": "合併揮拍速度峰值與擊球聲，找出每一拍的時間與擊球者；有指定「哪個是你」時，切出每次接球的段落。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "initial",
+  "entry": "bm-plug-hits",
+  "requires": [
+    {
+      "kind": "wrists2d",
+      "min_coverage": 0.2,
+      "hint_zh": "需要手腕的骨架點"
+    },
+    {
+      "kind": "audio_onsets",
+      "optional": true
+    },
+    {
+      "kind": "identity",
+      "optional": true
+    }
+  ],
+  "produces": [
+    "hits",
+    "receives"
+  ],
+  "install": {
+    "group": "core",
+    "required": true,
+    "recommended": true,
+    "depends": [
+      "import",
+      "audio"
+    ]
+  }
+}

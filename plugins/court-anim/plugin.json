@@ -1,0 +1,60 @@
+{
+  "protocol": 1,
+  "id": "court-anim",
+  "version": "0.1.0",
+  "title_zh": "球場骨架動畫",
+  "description_zh": "把骨架放回球場重播：鏡頭視角（球場線＋骨架）、俯視站位軌跡，以及每次接球的細節鏡頭（這一球 vs 你的好球）。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "demo",
+  "entry": "bm-plug-court-anim",
+  "requires": [
+    {
+      "kind": "pose2d",
+      "hint_zh": "需要骨架資料"
+    },
+    {
+      "kind": "court_map",
+      "hint_zh": "需要球場標定（四個角點）"
+    },
+    {
+      "kind": "video_meta",
+      "optional": true
+    },
+    {
+      "kind": "hits",
+      "optional": true
+    },
+    {
+      "kind": "receives",
+      "optional": true
+    },
+    {
+      "kind": "split_steps",
+      "optional": true
+    },
+    {
+      "kind": "first_steps",
+      "optional": true
+    },
+    {
+      "kind": "outcomes",
+      "optional": true
+    },
+    {
+      "kind": "identity",
+      "optional": true
+    }
+  ],
+  "produces": [
+    "court_anim"
+  ],
+  "install": {
+    "group": "demo",
+    "required": false,
+    "recommended": true,
+    "depends": [
+      "court"
+    ]
+  }
+}

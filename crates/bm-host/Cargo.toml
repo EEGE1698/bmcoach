@@ -1,0 +1,16 @@
+[package]
+name = "bm-host"
+description = "主程式：外掛探索、能力圖排程、專案管理、中文報告（只依賴 bm-core）"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bmcoach"
+path = "src/main.rs"
+
+[dependencies]
+bm-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true

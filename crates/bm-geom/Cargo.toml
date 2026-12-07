@@ -1,0 +1,11 @@
+[package]
+name = "bm-geom"
+description = "球場標定、相機估計、多機位三角化、可觀測度"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+bm-core.workspace = true
+nalgebra.workspace = true

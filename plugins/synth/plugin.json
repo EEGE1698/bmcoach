@@ -1,0 +1,22 @@
+{
+  "protocol": 1,
+  "id": "synth",
+  "version": "0.1.0",
+  "title_zh": "示範資料產生器",
+  "description_zh": "產生一段合成的單打對打：16 次接球，有墊步、沒墊步、腳被擋住各幾次，附擊球聲與結果標註。用來試整條流程。",
+  "kind": "tool",
+  "status": "ready",
+  "stage": "scan",
+  "entry": "bm-plug-synth",
+  "requires": [],
+  "produces": [
+    "demo_perception",
+    "demo_audio"
+  ],
+  "install": {
+    "group": "tool",
+    "required": false,
+    "recommended": true,
+    "depends": []
+  }
+}

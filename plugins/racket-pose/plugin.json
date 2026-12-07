@@ -1,0 +1,20 @@
+{
+  "protocol": 1,
+  "id": "racket-pose",
+  "version": "0.1.0",
+  "title_zh": "球拍與擊球點",
+  "description_zh": "上手擊球的擊球點在身體前方還是頭後方、拍頭速度。需要球拍點（姿態模型提供）與兩支機位。",
+  "kind": "analysis",
+  "status": "ready",
+  "stage": "deep",
+  "entry": "bm-plug-racket-pose",
+  "requires": [
+    { "kind": "racket2d", "hint_zh": "需要球拍點：姿態資料要含球拍 5 點（目前的影片轉骨架外掛還沒有球拍模型）" },
+    { "kind": "stroke_types", "hint_zh": "需要球種分類" },
+    { "kind": "pose3d", "hint_zh": "需要 3D 骨架：至少兩支機位" },
+    { "kind": "identity", "hint_zh": "需要指定哪個是你" },
+    { "kind": "racket3d", "optional": true }
+  ],
+  "produces": [],
+  "install": { "group": "multiview", "required": false, "recommended": true, "depends": ["triangulate", "stroke-classify"] }
+}

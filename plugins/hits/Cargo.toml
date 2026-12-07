@@ -1,0 +1,16 @@
+[package]
+name = "bm-plug-hits"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bm-plug-hits"
+path = "src/main.rs"
+
+[dependencies]
+bm-core.workspace = true
+serde_json.workspace = true
+bm-kin.workspace = true
+bm-signal.workspace = true
