@@ -78,9 +78,9 @@ with sync_playwright() as p:
     pg.screenshot(path=f"{OUT}/6c-full-demo.png", full_page=True)
     # 進步
     pg.goto(URL + "#/progress")
-    pg.wait_for_selector(".tile", timeout=10000)
+    pg.wait_for_selector(".prow", timeout=10000)
     time.sleep(0.4)
-    print("PROGRESS TILES:", len(pg.query_selector_all(".tile")))
+    print("PROGRESS PRACTICE:", len(pg.query_selector_all(".prow")), "WITH NUMBER:", len(pg.query_selector_all(".prow .mblock")), "OTHER:", len(pg.query_selector_all(".mrow")))
     sp = pg.query_selector(".spark")
     if sp:
         bb = sp.bounding_box()

@@ -1,7 +1,7 @@
 {
   "protocol": 1,
   "id": "perception",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title_zh": "影片轉骨架（基本版）",
   "description_zh": "從影片找出場上的人、抓全身骨架（33 點，含腳跟、腳尖）、球場四個角與粗略的球位置，交給匯入功能。第一次使用會在背景建立 Python 環境並下載模型（約 41 MB，SHA-256 驗證）。",
   "kind": "analysis",
