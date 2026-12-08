@@ -304,7 +304,7 @@ pub fn write_json_safe<T: Serialize>(path: &Path, v: &T) -> Result<(), String> {
     bytes.push(b'\n');
     let put = |p: &Path, sync: bool| -> Result<(), String> {
         // 先拿獨占鎖、再清空重寫：同時在讀的人（共用鎖）會等，不會讀到拼接的內容。
-        // 不改名、不刪檔（沒有刪除鍵原則），所以用鎖而不是「寫暫存檔再改名」。
+        // 不改名、不刪檔（不刪檔原則），所以用鎖而不是「寫暫存檔再改名」。
         let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(false).open(p).map_err(|e| format!("無法建立 {}：{e}", p.display()))?;
         let _ = f.lock(); // 不支援鎖的檔案系統照舊寫
         f.set_len(0).map_err(|e| format!("寫入 {} 失敗：{e}", p.display()))?;
