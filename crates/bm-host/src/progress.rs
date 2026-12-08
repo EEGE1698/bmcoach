@@ -84,11 +84,17 @@ pub fn progress_of(dirs: &[std::path::PathBuf]) -> Value {
             // 只列證據等級允許給的練習（被暫扣的不列）
             let (allowed, _) = f.advice_split();
             if let Some(a) = f.practice.as_ref().filter(|p| allowed.iter().any(|x| *x == *p)) {
-                practice.push(json!({ "project": id, "project_name": name, "title_zh": f.title_zh, "practice_zh": a.text_zh, "target_zh": f.target_zh }));
+                // 這項練習要看哪個數字（有的話，介面把它的變化畫在練習旁邊）
+                let metric = bm_core::metrics::metric_for_finding(&f.id).filter(|k| series.iter().any(|s| s["key"] == *k));
+                practice.push(json!({ "project": id, "project_name": name, "title_zh": f.title_zh, "practice_zh": a.text_zh, "target_zh": f.target_zh, "metric": metric }));
             }
         }
         break;
     }
+    // 排序：跟這週練習有關的數字照練習的順序排前面，其他照原本的順序
+    let linked: Vec<String> = practice.iter().filter_map(|p| p["metric"].as_str().map(String::from)).collect();
+    let mut series = series;
+    series.sort_by_key(|s| linked.iter().position(|k| s["key"] == *k).unwrap_or(usize::MAX));
     json!({ "series": series, "practice": practice, "n_projects": rows.len() })
 }
 

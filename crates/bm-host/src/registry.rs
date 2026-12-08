@@ -65,9 +65,11 @@ impl Installed {
         let entry = self.entry.clone()?;
         match self.manifest.runtime.as_deref() {
             // -I：隔離模式，不讀 PYTHONPATH、使用者 site-packages，也不從目前資料夾載入模組
+            // -X utf8：輸出與讀寫一律 UTF-8（Windows 預設是 cp1252，中文訊息會變成 \uXXXX 或直接當掉；
+            //          -I 會忽略 PYTHONUTF8 環境變數，所以用命令列開）
             Some("python") => Some(Launch {
                 program: python_for(&self.manifest.id),
-                args: vec!["-I".into(), entry.into_os_string()],
+                args: vec!["-I".into(), "-X".into(), "utf8".into(), entry.into_os_string()],
                 writes: self.manifest.writes.clone(),
                 stall_timeout_s: self.manifest.stall_timeout_s,
             }),

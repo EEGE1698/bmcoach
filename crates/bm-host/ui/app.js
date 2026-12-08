@@ -363,7 +363,8 @@ function repoForm(st) {
 
 // ── 首頁 ─────────────────────────────────────
 
-const COURT_SVG = `<svg class="lines" viewBox="0 0 1340 610" preserveAspectRatio="none" aria-hidden="true">
+// 俯視球場（13.4 × 6.1 公尺，照實際比例；不拉伸）
+const COURT_SVG = `<svg class="court-mark" viewBox="-6 -6 1352 622" aria-hidden="true">
 <rect x="0" y="0" width="1340" height="610"/>
 <line x1="0" y1="46" x2="1340" y2="46"/><line x1="0" y1="564" x2="1340" y2="564"/>
 <line x1="472" y1="0" x2="472" y2="610"/><line x1="868" y1="0" x2="868" y2="610"/>
@@ -374,16 +375,25 @@ const COURT_SVG = `<svg class="lines" viewBox="0 0 1340 610" preserveAspectRatio
 function viewHome() {
   const el = h('div');
   const listBox = h('div');
-  const status = h('p', { class: 'small', 'aria-live': 'polite' });
+  const status = h('p', { class: 'small upload-status', 'aria-live': 'polite' });
   const demoBtn = h('button', { class: 'btn on-court', onclick: () => startDemo(false) }, '用示範資料試跑');
   const fullBtn = h('button', { class: 'btn on-court', onclick: () => startDemo(true), title: '雙機位、120 fps、球與球拍：3D 骨架、發力鏈、落地風險、球種都會跑（約半分鐘）' }, '完整示範（雙機位 3D）');
   const pickBtn = h('button', { class: 'btn primary big', onclick: () => openFileBrowser(addPaths) }, '從電腦選檔案');
-  const court = h('section', { class: 'dropcourt', svg: COURT_SVG });
-  court.append(h('div', { class: 'inner' },
-    h('h1', null, '把比賽影片或骨架資料丟進來'),
-    h('p', null, '一支影片就能給建議；多支機位會用擊球聲自動對時。'),
-    h('div', { class: 'row', style: 'justify-content:center' }, pickBtn, demoBtn, fullBtn),
-    status));
+  // 示範是給第一次用的人：還沒有分析時放在投放區裡，有了之後退到清單下面的一行
+  const demoLabel = h('span', { class: 'demo-label' }, '還沒有影片？');
+  const demoRow = h('div', { class: 'demo-row' }, demoLabel, demoBtn, fullBtn);
+  const demoSlot = h('div');
+  // 投放區：左邊是要做的事（靠左對齊），右邊是照比例畫的球場，拖檔案進來時球場線變黃
+  const court = h('section', { class: 'dropcourt' });
+  court.append(
+    h('div', { class: 'inner' },
+      h('h1', null, '丟一場比賽影片進來'),
+      h('p', null, '拖進這個框，或從電腦選。一支影片就能給建議；同一場有好幾個角度的影片，會用擊球聲自動對時。'),
+      h('div', { class: 'row' }, pickBtn),
+      h('p', { class: 'formats' }, '也收擊球聲錄音（WAV）和骨架資料（JSONL、Good-Badminton 輸出）。'),
+      demoSlot,
+      status),
+    h('figure', { class: 'court-wrap' }, h('div', { svg: COURT_SVG }), h('figcaption', null, '拖到這裡')));
   court.addEventListener('dragover', e => { e.preventDefault(); court.classList.add('over'); });
   court.addEventListener('dragleave', () => court.classList.remove('over'));
   court.addEventListener('drop', async e => {
@@ -415,12 +425,20 @@ function viewHome() {
 
   function render() {
     const st = S.state;
-    demoBtn.hidden = !(pluginReady('synth') || pluginQueued('synth'));
-    fullBtn.hidden = demoBtn.hidden;
+    const canDemo = pluginReady('synth') || pluginQueued('synth');
     const projects = st.projects || [];
-    listBox.replaceChildren(
+    const returning = projects.length > 0;
+    court.classList.toggle('compact', returning);
+    demoLabel.textContent = returning ? '試用示範資料：' : '還沒有影片？';
+    demoBtn.className = fullBtn.className = returning ? 'btn quiet small' : 'btn on-court';
+    demoRow.hidden = !canDemo;
+    if (returning) demoSlot.replaceChildren(); else demoSlot.replaceChildren(demoRow);
+    // replaceChildren 會把 null 印成文字，所以只放真的有的東西
+    listBox.replaceChildren(...[
       h('h2', null, '你的分析'),
-      h('div', { class: 'list' }, projects.length ? projects.map(projectRow) : h('div', { class: 'empty' }, '還沒有分析。丟一支影片或骨架資料進來，或先用示範資料試跑。')));
+      h('div', { class: 'list' }, returning ? projects.map(projectRow) : h('div', { class: 'empty' }, '還沒有分析。比賽影片丟進上面的框就會開始。')),
+      returning ? demoRow : null,
+    ].filter(Boolean));
   }
 
   el.append(court, listBox);
@@ -655,8 +673,13 @@ function detailList(f, onClip) {
   return h('dl', { class: 'detail' }, rows);
 }
 
+// 細節鏡頭比的是「對手出手那一刻起的墊步與第一步」，只對步法類發現有意義；
+// 落地、發力、擊球點、球路的發現配上墊步對照會答非所問，所以不配
+const COMPARE_PRODUCERS = ['footwork', 'contrast'];
+
 function pickReps(anim, f) {
   if (!anim || !anim.reps || !anim.reps.length) return null;
+  if (!COMPARE_PRODUCERS.includes(f.producer)) return null;
   const reps = anim.reps.filter(r => r.clip && r.clip.skel && r.clip.skel.length);
   const byT = new Map(reps.map(r => [r.opp_hit_t, r]));
   const good = reps.find(r => r.outcome === 'good' && r.split === true) || reps.find(r => r.outcome === 'good');
@@ -807,34 +830,37 @@ function viewProject(id) {
         parts.push(h('h2', null, '重播'));
         parts.push(replay.el);
       }
+      // 次要的東西收成一組（一個框、列與列之間用線分開），不是一疊一樣大的卡片
+      const more = [];
       parts.push(h('h2', { class: 'quiet-h' }, '更多'));
-      parts.push(h('details', { class: 'more' }, h('summary', null, '跟誰比（範本）'), h('div', { class: 'inner' }, templateBox(d, load))));
+      more.push(h('details', { class: 'more' }, h('summary', null, '跟誰比（範本）'), h('div', { class: 'inner' }, templateBox(d, load))));
       if (last.unlock.length) {
-        parts.push(h('details', { class: 'more' }, h('summary', null, `補上資料能多看到 ${last.unlock.length} 項`), h('div', { class: 'inner' },
+        more.push(h('details', { class: 'more' }, h('summary', null, `補上資料能多看到 ${last.unlock.length} 項`), h('div', { class: 'inner' },
           h('ul', { class: 'unlock' }, last.unlock.map(u => h('li', null, h('div', null, u.hint_zh), h('div', { class: 'gets' }, '能多看到：', u.unlocks.join('、'))))))));
       }
       if (d.carried && d.carried.length) {
-        parts.push(h('details', { class: 'more' }, h('summary', null, `這次沒選的功能：上次的 ${d.carried.length} 項發現（沒有重新確認）`),
+        more.push(h('details', { class: 'more' }, h('summary', null, `這次沒選的功能：上次的 ${d.carried.length} 項發現（沒有重新確認）`),
           h('div', { class: 'inner' }, h('ul', { class: 'carried' }, d.carried.map(f => h('li', null, tierEl(f.tier, f.tier_zh), ' ', f.title_zh))),
             h('p', { class: 'small muted' }, '要重新確認，在「選擇要跑的分析」把它們勾回來再分析一次。'))));
       }
-      if (d.modules && d.modules.length) parts.push(selectionPanel(d, () => { shownJobState = 'queued'; load(); poll(); }));
-      parts.push(h('details', { class: 'more' }, h('summary', null, '還在規劃的分析'), h('div', { class: 'inner' },
+      if (d.modules && d.modules.length) more.push(selectionPanel(d, () => { shownJobState = 'queued'; load(); poll(); }));
+      more.push(h('details', { class: 'more' }, h('summary', null, '還在規劃的分析'), h('div', { class: 'inner' },
         last.planned.length ? h('table', { class: 'status' }, last.planned.map(m => h('tr', null, h('td', null, m.title_zh), h('td', { class: 'small' }, m.detail_zh))))
           : h('p', { class: 'muted' }, '沒有裝規劃中功能的說明檔。'))));
-      parts.push(h('details', { class: 'more' }, h('summary', null, '這次每個功能的執行狀態'), h('div', { class: 'inner' },
+      more.push(h('details', { class: 'more' }, h('summary', null, '這次每個功能的執行狀態'), h('div', { class: 'inner' },
         h('table', { class: 'status' }, last.modules.map(m => h('tr', null,
           h('td', null, m.title_zh),
           h('td', { class: 'st st-' + m.status }, MOD_LABEL[m.status] || m.status),
           h('td', { class: 'small num muted' }, m.elapsed_ms ? fmtDur(m.elapsed_ms) : ''),
           h('td', { class: 'small' }, m.detail_zh)))))));
-      parts.push(h('details', { class: 'more' }, h('summary', null, '分析紀錄'), h('div', { class: 'inner' },
+      more.push(h('details', { class: 'more' }, h('summary', null, '分析紀錄'), h('div', { class: 'inner' },
         h('table', { class: 'status' }, d.runs.map(r => h('tr', null,
           h('td', { class: 'num' }, `第 ${r.run} 次`),
           h('td', { class: 'num' }, fmtDate(r.started_unix)),
           h('td', { class: 'num muted' }, fmtDur(r.total_ms)),
           h('td', { class: 'small' }, `${r.modules.filter(m => m.status === 'ran').length} 個功能完成`)))),
         h('p', { class: 'small muted' }, '資料夾：', d.dir))));
+      parts.push(h('div', { class: 'more-group' }, more));
     }
     if (reveal) {
       // 第一次看到結果：由上往下依序出現（重點先到），之後輪詢更新不再播
@@ -848,12 +874,16 @@ function viewProject(id) {
     const cue = f.advice.find(a => a.role === 'cue');
     const practice = f.advice.find(a => a.role === 'practice');
     const reps = pickReps(anim, f);
-    const side = h('div', { class: 'side' });
+    // 有對照動畫才分兩欄；沒有就整張給文字，說明放在片段下面（不留一大塊空白）
+    let side = null, note = null;
     if (reps) {
       compare = new Compare(anim, reps.bad, reps.good);
-      side.append(compare.el);
+      side = h('div', { class: 'side' }, compare.el);
     } else {
-      side.append(h('p', { class: 'small', style: 'opacity:.8' }, anim ? '這項發現沒有對應的接球片段。' : '裝了「球場骨架動畫」功能，這裡會出現「這一球 vs 你的好球」的骨架對照。'));
+      const msg = !anim ? '裝了「球場骨架動畫」功能，這裡會出現「這一球 vs 你的好球」的骨架對照。'
+        : !COMPARE_PRODUCERS.includes(f.producer) ? '「這一球 vs 你的好球」對照目前只做步法（墊步、第一步）；這一項點上面的時間，到下面的重播看那一球。'
+        : '這項發現沒有對應的接球片段。';
+      note = h('p', { class: 'small hero-note' }, msg);
     }
     const kv = [];
     const add = (k, v) => kv.push(h('dt', null, k), h('dd', null, v));
@@ -867,7 +897,7 @@ function viewProject(id) {
       h('span', { class: 'small', style: 'opacity:.8' }, '看這幾球：'),
       f.clips.slice(0, 3).map(clipBtn),
       f.clips.length > 3 ? h('details', { class: 'chips-more' }, h('summary', { class: 'chip' }, `還有 ${f.clips.length - 3} 球`), f.clips.slice(3).map(clipBtn)) : null) : null;
-    return h('section', { class: 'hero', 'aria-label': '先改這一件' },
+    return h('section', { class: side ? 'hero' : 'hero solo', 'aria-label': '先改這一件' },
       h('div', null,
         h('div', { class: 'label' }, h('span', null, '先改這一件', revBadge(rev)), h('span', { class: 'row', style: 'gap:10px' }, tierEl(f.tier, f.tier_zh), h('span', null, f.kind_zh))),
         h('h1', null, f.title_zh),
@@ -877,6 +907,7 @@ function viewProject(id) {
         practice ? h('p', { class: 'practice' }, h('b', null, '怎麼練　'), practice.text_zh) : null,
         h('p', { class: 'small', style: 'opacity:.75;margin:8px 0 0' }, '練一陣子再錄一場上傳，會自動跟這次比，在「進步」看得到有沒有變好。'),
         clips,
+        note,
         h('details', { class: 'hero-more' }, h('summary', null, '為什麼這麼說'),
           h('dl', { class: 'kv' }, kv),
           f.withheld.length ? h('p', { class: 'small', style: 'opacity:.75' }, '暫不給：', f.withheld.map(a => a.text_zh).join('；'), `（證據目前只到${f.tier_zh}）`) : null)),
@@ -1136,58 +1167,116 @@ function viewProgress() {
       body.replaceChildren(...parts);
       return;
     }
-    parts.push(h('p', { class: 'lead' }, `${d.n_projects} 次分析。每格是一項指標：大字是最近一次，線是歷次變化，淡綠色帶是基準範圍。`));
+    parts.push(h('p', { class: 'lead' }, `${d.n_projects} 次分析。線是每次分析的數字，淡色帶是基準範圍。`));
+    // 這頁的主角是「這週練什麼、練了有沒有變好」：每項練習旁邊直接畫它的數字，不另外排一格一格的卡片
+    const byKey = new Map(d.series.map(s => [s.key, s]));
+    const used = new Set();
     if (d.practice.length) {
       parts.push(h('h2', null, '這週練習'));
-      parts.push(h('ol', { class: 'practice' }, d.practice.map(p => h('li', null,
-        h('div', { class: 'title' }, p.title_zh),
-        h('div', null, p.practice_zh),
-        p.target_zh ? h('div', { class: 'small muted' }, '達標：', p.target_zh) : null))));
+      parts.push(h('ol', { class: 'plan' }, d.practice.map(p => {
+        const s = p.metric ? byKey.get(p.metric) : null;
+        if (s) used.add(s.key);
+        return h('li', { class: 'prow' },
+          h('div', { class: 'ptext' },
+            h('div', { class: 'title' }, p.title_zh),
+            h('div', null, p.practice_zh),
+            p.target_zh ? h('div', { class: 'small muted' }, '達標：', p.target_zh) : null),
+          s ? metricBlock(s) : h('div', { class: 'small muted pnone' }, '這項沒有單一數字可以畫；下次分析看這個發現還在不在。'));
+      })));
       parts.push(h('p', { class: 'small muted' }, '依最近一次分析的優先順序：', h('a', { href: '#/p/' + encodeURIComponent(d.practice[0].project) }, d.practice[0].project_name)));
     }
-    // 先看最重要的 4 項（和這週練習有關的排前面），其他收起來
-    parts.push(h('h2', null, '關鍵數字'));
-    parts.push(h('div', { class: 'tiles' }, d.series.slice(0, 4).map(statTile)));
-    if (d.series.length > 4) {
-      parts.push(h('details', { class: 'more' }, h('summary', null, `其他數字（${d.series.length - 4} 項）`),
-        h('div', { class: 'inner' }, h('div', { class: 'tiles' }, d.series.slice(4).map(statTile)))));
+    const rest = d.series.filter(s => !used.has(s.key));
+    const more = [];
+    if (rest.length) {
+      const list = h('div', { class: 'mlist' }, rest.map(metricRow));
+      if (used.size) {
+        more.push(h('details', { class: 'more' }, h('summary', null, `其他數字（${rest.length} 項）`), h('div', { class: 'inner' }, list)));
+      } else {
+        parts.push(h('h2', null, '數字'), h('div', { class: 'more-group mlist-box' }, list));
+      }
     }
+    // 圖的替代：所有數字的表格
+    more.push(h('details', { class: 'more' }, h('summary', null, '用表格看所有數字'), h('div', { class: 'inner' },
+      h('table', { class: 'status' },
+        h('tr', null, h('th', null, '指標'), h('th', null, '日期'), h('th', null, '分析'), h('th', null, '數值')),
+        d.series.flatMap(s => s.points.map(pt => h('tr', null,
+          h('td', null, s.label_zh), h('td', { class: 'num' }, fmtDate(pt.unix)), h('td', null, pt.name), h('td', { class: 'num' }, fmtVal(s, pt.value)))))))));
+    parts.push(h('div', { class: 'more-group', style: 'margin-top:20px' }, more));
     body.replaceChildren(...parts);
   }
   return { el };
 }
 
-function statTile(s) {
+const fmtVal = (s, v) => (v * s.scale).toFixed(s.digits) + s.unit;
+
+// 跟上一次比：箭頭＝數字往上或往下；字與顏色＝這樣是好是壞（有的指標越低越好；只有範圍的看離基準近或遠）
+function deltaEl(s) {
   const pts = s.points;
+  if (pts.length < 2) return h('div', { class: 'delta muted' }, '只有 1 次，下次分析後看得到變化');
   const last = pts[pts.length - 1];
-  const fmt = v => (v * s.scale).toFixed(s.digits) + s.unit;
-  let delta = null;
-  if (pts.length >= 2) {
-    const dv = last.value - pts[pts.length - 2].value;
-    const shown = (Math.abs(dv) * s.scale).toFixed(s.digits);
-    const same = Number(shown) === 0;
-    // 箭頭＝數字往上或往下；字與顏色＝這樣是好是壞（有的指標越低越好；只有範圍的看離基準近或遠）
-    const word = same ? '持平' : { better: s.band && !s.band.better ? '更接近基準' : '進步', worse: s.band && !s.band.better ? '離基準更遠' : '退步', inside: '都在基準內' }[s.trend] || '有變化';
-    delta = h('div', { class: 'delta ' + (same ? '' : s.trend === 'better' ? 'good' : s.trend === 'worse' ? 'bad' : '') },
-      h('span', { 'aria-hidden': 'true' }, same ? '– ' : dv > 0 ? '▲ ' : '▼ '),
-      same ? word : `${dv > 0 ? '+' : '−'}${shown}${s.unit} ${word}`,
-      h('span', { class: 'muted' }, '（跟上一次比）'));
-  }
-  const table = h('details', { class: 'tview' }, h('summary', null, '看數字'),
-    h('table', null, h('tr', null, h('th', null, '日期'), h('th', null, '分析'), h('th', null, '數值')),
-      pts.map(p => h('tr', null, h('td', { class: 'num' }, fmtDate(p.unix)), h('td', null, p.name), h('td', { class: 'num' }, fmt(p.value))))));
-  return h('section', { class: 'tile' },
-    h('div', { class: 'label' }, s.label_zh),
-    h('div', { class: 'value' }, fmt(last.value)),
-    delta,
-    spark(s, fmt),
-    s.band ? h('div', { class: 'small muted' }, `基準 ${s.band.lo === s.band.hi ? fmt(s.band.lo) : fmt(s.band.lo) + '–' + fmt(s.band.hi)}`, s.band.better === 'lower' ? '，越低越好' : s.band.better === 'higher' ? '，越高越好' : '') : null,
-    table);
+  const dv = last.value - pts[pts.length - 2].value;
+  const shown = (Math.abs(dv) * s.scale).toFixed(s.digits);
+  const same = Number(shown) === 0;
+  const word = same ? '持平' : { better: s.band && !s.band.better ? '更接近基準' : '進步', worse: s.band && !s.band.better ? '離基準更遠' : '退步', inside: '都在基準內' }[s.trend] || '有變化';
+  return h('div', { class: 'delta ' + (same ? '' : s.trend === 'better' ? 'good' : s.trend === 'worse' ? 'bad' : '') },
+    h('span', { 'aria-hidden': 'true' }, same ? '– ' : dv > 0 ? '▲ ' : '▼ '),
+    same ? word : `${dv > 0 ? '+' : '−'}${shown}${s.unit} ${word}`,
+    h('span', { class: 'muted' }, '（跟上一次比）'));
+}
+
+function bandText(s) {
+  if (!s.band) return null;
+  const f = v => fmtVal(s, v);
+  return h('div', { class: 'small muted' }, `基準 ${s.band.lo === s.band.hi ? f(s.band.lo) : f(s.band.lo) + '–' + f(s.band.hi)}`,
+    s.band.better === 'lower' ? '，越低越好' : s.band.better === 'higher' ? '，越高越好' : '');
+}
+
+// 練習旁邊的數字：最近一次（大字）、跟上一次比、歷次變化、基準
+function metricBlock(s) {
+  const last = s.points[s.points.length - 1];
+  return h('div', { class: 'mblock' },
+    h('div', { class: 'small muted' }, s.label_zh),
+    h('div', { class: 'value num' }, fmtVal(s, last.value)),
+    deltaEl(s),
+    s.points.length > 1 ? spark(s, v => fmtVal(s, v), 260, 56) : scaleBar(s),
+    bandText(s));
+}
+
+// 只有一次分析：畫一條尺，淡色帶是基準範圍，短線是這次的數字（看得出離基準多遠）
+function scaleBar(s) {
+  const v = s.points[s.points.length - 1].value;
+  let lo = v, hi = v;
+  if (s.band) { lo = Math.min(lo, s.band.lo); hi = Math.max(hi, s.band.hi); }
+  const pad = (hi - lo) * 0.15 || Math.abs(v) * 0.5 || 1;
+  lo -= pad; hi += pad;
+  const W = 260, H = 22;
+  const x = u => (u - lo) / (hi - lo) * W;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'scalebar');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `${s.label_zh}：${fmtVal(s, v)}${s.band ? `；基準 ${fmtVal(s, s.band.lo)} 到 ${fmtVal(s, s.band.hi)}` : ''}`);
+  const add = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.append(e); return e; };
+  add('line', { x1: 0, x2: W, y1: H / 2, y2: H / 2, stroke: 'var(--rule)', 'stroke-width': 2 });
+  if (s.band) add('rect', { x: x(s.band.lo) - (s.band.lo === s.band.hi ? 1.5 : 0), y: 4, width: Math.max(3, x(s.band.hi) - x(s.band.lo)), height: H - 8, fill: SERIES_COLOR, 'fill-opacity': 0.22 });
+  add('rect', { x: x(v) - 2, y: 0, width: 4, height: H, fill: 'var(--ink)' });
+  return svg;
+}
+
+// 其他數字：一列一項（名稱、最近一次、變化、小圖），不排成等大的卡片
+function metricRow(s) {
+  const last = s.points[s.points.length - 1];
+  return h('div', { class: 'mrow' },
+    h('div', null, h('div', null, s.label_zh), bandText(s)),
+    h('div', { class: 'value num' }, fmtVal(s, last.value)),
+    deltaEl(s),
+    s.points.length > 1 ? spark(s, v => fmtVal(s, v), 200, 40) : scaleBar(s));
 }
 
 // 趨勢小圖：等距排歷次分析（日期在提示與表格裡），基準範圍是淡色帶；滑過或用方向鍵看每一次
-function spark(s, fmt) {
-  const W = 260, H = 70, P = 8;
+function spark(s, fmt, W = 260, H = 70) {
+  const P = 8;
   const pts = s.points;
   const vals = pts.map(p => p.value);
   let lo = Math.min(...vals), hi = Math.max(...vals);

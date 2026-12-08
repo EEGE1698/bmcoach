@@ -451,6 +451,12 @@ def test_video_that_ends_early_is_reported_and_marked():
     assert recs[-1] == {"type": "end", "frames": info["frames"], "expected": 45}, recs[-1]
 
 if __name__ == "__main__":
+    # Windows 主控台預設 cp1252，印中文會當掉（GitHub Actions 的 Windows 就是這樣）
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (AttributeError, ValueError):
+            pass
     fails = 0
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
