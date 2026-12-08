@@ -2,7 +2,7 @@
 
 ### 羽球 AI 教練：丟影片進去，告訴你這週先改哪一件
 
-[![version](https://img.shields.io/badge/version-0.1.0-2ea44f)](CHANGELOG.md) [![core](https://img.shields.io/badge/core-Rust-b7410e)](crates) [![perception](https://img.shields.io/badge/perception-Python-3776ab)](plugins/perception) [![local](https://img.shields.io/badge/runs-local%20only-555)](#設計原則)
+[![version](https://img.shields.io/badge/version-0.1.0-2ea44f)](CHANGELOG.md) [![core](https://img.shields.io/badge/core-Rust-b7410e)](crates) [![perception](https://img.shields.io/badge/perception-Python-3776ab)](plugins/perception) [![local](https://img.shields.io/badge/runs-local%20(Colab%20optional)-555)](#設計原則)
 
 **[What's New](#whats-new)** · **[功能](#功能)** · **[系統需求](#系統需求)** · **[快速開始](#快速開始)** · **[設計原則](#設計原則)** · **[文件](#文件)**
 
@@ -20,9 +20,14 @@
 - **先改這一件** — 重點卡只講最該先改的一件，附一句口訣和練法。
 - **誠實** — 每個數字附誤差與樣本數，差異沒有大於誤差就不報；量不到就明寫「量不到」和原因，不補數字、不編造。
 
-主程式用 Rust 寫（約 1.6 MB），每個功能是獨立外掛，用到才啟動，壞一個只影響它自己。全部在本機執行、只聽 `127.0.0.1`，介面是自動開啟的瀏覽器頁面。不靠大型語言模型，診斷與處方由規則產生。
+主程式用 Rust 寫（約 1.6 MB），每個功能是獨立外掛，用到才啟動，壞一個只影響它自己。預設全部在本機執行、只聽 `127.0.0.1`，介面是自動開啟的瀏覽器頁面；影片很長、電腦沒有 GPU 時，可以選擇把「影片轉骨架」放到你自己的 Colab 跑。不靠大型語言模型，診斷與處方由規則產生。
 
 ## What's New
+
+### 20261208 · 2026-12-08 — 影片轉骨架可以在 Colab 跑
+
+- **Colab 轉骨架（選用）** — 打開 [Colab 筆記本](https://colab.research.google.com/github/EEGE1698/bmcoach/blob/main/colab/bmcoach_colab.ipynb) 按 ▶：自己看有沒有 GPU、裝套件，把雲端硬碟「bmcoach/影片」（或直接上傳的短片）一支一支轉成骨架；轉好的跳過，斷線重按只補沒做完的。用的是同一支 `perception.py`，不是另一份程式。
+- **骨架和原片一起丟進來就配好** — 骨架表頭帶影片身分（換裝置、改檔名都不變），照它配回原片、照影片順序排機位，擊球聲和多機位對時照常用。配不起來會直接說明，不跑一半。
 
 ### 20261207d · 2026-12-07 — 介面改版、三平台自動測試
 
@@ -84,7 +89,7 @@
 #### 安裝與執行
 - **自選安裝** — 只裝要用的功能；只收 https，SHA-256 驗證。
 - **一鍵背景分析** — 有進度、可取消。
-- **本機執行** — 不上傳、不靠大型語言模型。
+- **本機執行** — 預設不上傳、不靠大型語言模型；要用 GPU 時可以選擇在自己的 Colab 轉骨架。
 
 ## 系統需求
 
@@ -92,7 +97,7 @@
 |---|---|---|
 | 作業系統 | Linux、Windows、macOS | **只在 Linux 上實際跑過**；Windows、macOS 有寫自動建置與測試（`.github/workflows/build.yml`），還沒有人在實機上用過 |
 | Rust | 1.75 以上 | 從原始碼建置才需要（開發與測試用 1.97） |
-| Python | 3.9 以上 | 只有「影片轉骨架」需要 |
+| Python | 3.9 以上 | 只有「影片轉骨架」需要；改用 Colab 轉的話，電腦上不用裝 |
 | ffmpeg | 影片轉骨架、多機位對時（讀聲音）需要 | 要自己裝好並放進 PATH；找不到時會明說，程式不會替你安裝 |
 | 下載量 | Python 套件約 80 MB、模型 41 MB | 勾選「影片轉骨架」才會下載，沒勾就不下載 |
 | 記憶體 | 多機位對時：每支機位每小時約 230 MB | 聲音會整段讀進記憶體；擊球聲偵測與骨架匯入是串流的，不受影片長度影響 |
@@ -134,6 +139,7 @@ cargo test --workspace                  # 單元＋端到端測試（先 build�
 | 想知道 | 看這份 |
 |---|---|
 | 怎麼用、打包與測試 | [使用與開發說明](docs/USAGE.md) |
+| 在 Colab 轉骨架、帶回來匯入 | [使用與開發說明：在 Colab 轉骨架](docs/USAGE.md#在-colab-轉骨架選用) · [感知資料格式第 7 節](docs/PERCEPTION_CONTRACT.md#7-在其他裝置轉好的骨架例如-colab) |
 | 架構與協定 | [ARCHITECTURE](docs/ARCHITECTURE.md) · [外掛協定](docs/PLUGIN_PROTOCOL.md) · [感知資料格式](docs/PERCEPTION_CONTRACT.md) |
 | 要做成什麼樣 | [理想規格 v2](docs/設計/2026-11-23_羽球教練系統_理想規格_v2.md) · [規格 v3 運動科學整合](docs/設計/2026-11-27_羽球教練系統_規格_v3_運動科學整合.md) · [核心架構](docs/設計/2026-11-23_羽球教練系統_核心架構.md) |
 | 每一版改了什麼 | [CHANGELOG](CHANGELOG.md) |
@@ -148,5 +154,6 @@ cargo test --workspace                  # 單元＋端到端測試（先 build�
 | `crates/bm-geom`、`bm-kin`、`bm-signal`、`bm-shuttle` | 球場標定與三角化、步法與揮拍、訊號處理（聲音對時、濾波）、羽球飛行物理 |
 | `crates/bm-ffi` | C 介面 |
 | `plugins/` | 每個功能一個外掛（`perception` 是 Python，其餘是 Rust） |
+| `colab/` | 在自己的 Colab 跑影片轉骨架（一格筆記本＋程式；轉骨架用的是同一支 `perception.py`） |
 | `tools/bm-pack` | 打包發行版（附 `RELEASE.md`／`RELEASE.json`） |
 | `tests/ui`、`scripts/` | 瀏覽器介面測試、C 介面煙霧測試 |

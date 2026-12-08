@@ -57,6 +57,9 @@ jobs:
           python -m pip install "numpy>=1.24" "opencv-python-headless>=4.8"
           python plugins/perception/test_perception.py
 
+      - name: Colab 程式測試（不碰 Colab、不下載模型）
+        run: python colab/test_bmcoach_colab.py
+
       - name: 發行版建置
         run: cargo build --profile dist --workspace
 

@@ -448,3 +448,5 @@ h2.quiet-h { font-size: 15px; font-weight: 600; opacity: 0.7; margin-top: 36px; 
 .hero-note { opacity: 0.85; }
 .hero.solo { grid-template-columns: minmax(0, 1fr); }
 .hero .hero-note { margin: 12px 0 0; }
+.dropcourt .formats a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.paired { margin: 6px 0 0; }

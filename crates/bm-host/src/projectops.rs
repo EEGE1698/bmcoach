@@ -50,6 +50,7 @@ pub fn create(dir: &Path, sources: Vec<SourceRef>, me: Option<u32>, hand: Handed
         validate_source(&s)?;
         abs_sources.push(s);
     }
+    pair_skeletons(&mut abs_sources)?;
     // 沒有另外給聲音來源、感知資料的表頭有寫 audio：拿它來偵測擊球聲（以前只給多機位對時用，擊球事件只剩揮拍）
     if !abs_sources.iter().any(|s| s.kind == kinds::AUDIO_SOURCE) {
         let found = abs_sources.iter().filter(|s| s.kind == kinds::PERCEPTION_CONTRACT).find_map(|s| header_audio(Path::new(&s.path)));
@@ -73,6 +74,50 @@ pub fn create(dir: &Path, sources: Vec<SourceRef>, me: Option<u32>, hand: Handed
     }
     // 先建一次索引，確認來源都合理
     base_index(dir, &pf)?;
+    Ok(())
+}
+
+/// 在其他裝置（例如 Colab）轉好的骨架跟原片一起丟進來：每份骨架配回自己的原片
+/// （規則見 `bm_core::contract::pair_with_videos`），照影片的順序排機位（第一支影片＝主機位），
+/// 在來源上記下配到哪支、怎麼配的。配不起來就不建專案，不讓分析跑一半。
+/// 只有骨架沒有影片時：單機位照跑（擊球只能靠揮拍）；多機位要靠擊球聲對時，每份都要找得到自己的原片。
+fn pair_skeletons(sources: &mut [SourceRef]) -> Result<(), String> {
+    use bm_core::contract::{header_media, pair_with_videos, read_header, VideoFile};
+    let of_kind = |k: &str| sources.iter().enumerate().filter(|(_, s)| s.kind == k).map(|(i, _)| i).collect::<Vec<_>>();
+    let (sk, vids) = (of_kind(kinds::PERCEPTION_CONTRACT), of_kind(kinds::VIDEO));
+    if sk.is_empty() {
+        return Ok(());
+    }
+    let name = |p: &Path| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let skels = sk
+        .iter()
+        .map(|&i| {
+            let p = std::path::PathBuf::from(&sources[i].path);
+            read_header(&p).map(|h| (h, p))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if vids.is_empty() {
+        if skels.len() >= 2 {
+            if let Some((_, p)) = skels.iter().find(|(h, p)| header_media(h, p).is_none()) {
+                return Err(format!("多機位要靠擊球聲對時，可是「{}」找不到它的原片。請把原片跟骨架一起丟進來", name(p)));
+            }
+        }
+        return Ok(());
+    }
+    let videos: Vec<VideoFile> = vids.iter().map(|&i| VideoFile::probe(Path::new(&sources[i].path))).collect();
+    let pairs = pair_with_videos(&skels, &videos)?;
+    let mut ordered: Vec<(usize, SourceRef)> = pairs
+        .iter()
+        .zip(&sk)
+        .map(|(&(vi, by), &i)| {
+            let note = format!("對應影片「{}」（{}）", name(&videos[vi].path), by.zh());
+            (vi, SourceRef { note_zh: Some(note), ..sources[i].clone() })
+        })
+        .collect();
+    ordered.sort_by_key(|(vi, _)| *vi);
+    for (&slot, (_, s)) in sk.iter().zip(ordered) {
+        sources[slot] = s;
+    }
     Ok(())
 }
 
@@ -337,6 +382,75 @@ mod tests {
         // 只有影片聲音：照舊用它
         let pf = ProjectFile::new(vec![src(kinds::VIDEO, "/v/a.mp4", None), src(kinds::AUDIO_SOURCE, "/v/a.mp4", Some("取自影片的聲音"))], None, Handedness::Right);
         assert_eq!(base_index(&d, &pf).unwrap().get(kinds::AUDIO_SOURCE).map(|e| e.file.as_str()), Some("/v/a.mp4"));
+    }
+
+    /// Colab 轉好的骨架：表頭只有檔名和影片身分，聲音路徑在這台電腦上不存在。
+    fn colab_skeleton(dir: &Path, file: &str, video: &Path) -> std::path::PathBuf {
+        let id = bm_core::contract::video_id(video).unwrap();
+        let size = std::fs::metadata(video).unwrap().len();
+        let name = video.file_name().unwrap().to_string_lossy();
+        let header = format!(
+            r#"{{"type":"header","schema":"bmcoach.perception/0.1","camera_id":0,"video":{{"path":"{name}","width":1280,"height":720,"fps":30,"name":"{name}","size_bytes":{size},"id":"{id}"}},"skeleton":"blazepose33","audio":"{name}","has_end_record":true}}"#
+        );
+        let body = format!("{header}\n{}\n{}\n", r#"{"type":"frame","t_us":0,"persons":[{"track":5,"bbox":[600,400,80,200]}]}"#, r#"{"type":"end","frames":1}"#);
+        std::fs::create_dir_all(dir).unwrap();
+        let p = dir.join(file);
+        std::fs::write(&p, body).unwrap();
+        p
+    }
+
+    fn fake_video(dir: &Path, name: &str, seed: u8) -> std::path::PathBuf {
+        std::fs::create_dir_all(dir).unwrap();
+        let p = dir.join(name);
+        std::fs::write(&p, vec![seed; 3000]).unwrap();
+        p
+    }
+
+    fn src(kind: &str, p: &Path) -> SourceRef {
+        SourceRef { kind: kind.into(), path: p.to_string_lossy().into_owned(), note_zh: None }
+    }
+
+    /// 骨架跟原片一起丟進來、順序跟影片相反：照影片身分配對，照影片的順序排機位，使用者的檔案不動。
+    #[test]
+    fn colab_skeletons_are_paired_with_their_videos_and_ordered_like_them() {
+        let d = tmp("pair");
+        let (va, vb) = (fake_video(&d.join("videos"), "a.mp4", 1), fake_video(&d.join("videos"), "b.mp4", 2));
+        let sb = colab_skeleton(&d.join("colab"), "b.perception.jsonl", &vb);
+        let sa = colab_skeleton(&d.join("colab"), "a.perception.jsonl", &va);
+        let before = std::fs::read(&sa).unwrap();
+        let proj = d.join("p");
+        let sources = vec![src(kinds::VIDEO, &va), src(kinds::VIDEO, &vb), src(kinds::PERCEPTION_CONTRACT, &sb), src(kinds::PERCEPTION_CONTRACT, &sa)];
+        create(&proj, sources, None, Handedness::Right, None).unwrap();
+        let pf = load(&proj).unwrap();
+        let sk: Vec<&SourceRef> = pf.sources.iter().filter(|s| s.kind == kinds::PERCEPTION_CONTRACT).collect();
+        assert!(sk[0].path.ends_with("a.perception.jsonl") && sk[1].path.ends_with("b.perception.jsonl"), "第一支影片的骨架要排第一（主機位）：{sk:?}");
+        let note = sk[0].note_zh.as_deref().unwrap_or("");
+        assert!(note.contains("a.mp4") && note.contains("影片身分"), "{note}");
+        assert_eq!(std::fs::read(&sa).unwrap(), before, "使用者的骨架檔不能被改");
+    }
+
+    /// 影片比骨架多：不建專案（建了只會跑一半），而且資料夾都不留。
+    #[test]
+    fn a_video_without_its_skeleton_is_refused_before_anything_is_created() {
+        let d = tmp("pair-missing");
+        let (va, vb) = (fake_video(&d, "a.mp4", 1), fake_video(&d, "b.mp4", 2));
+        let sa = colab_skeleton(&d.join("colab"), "a.perception.jsonl", &va);
+        let proj = d.join("p");
+        let e = create(&proj, vec![src(kinds::VIDEO, &va), src(kinds::VIDEO, &vb), src(kinds::PERCEPTION_CONTRACT, &sa)], None, Handedness::Right, None).unwrap_err();
+        assert!(e.contains("有影片沒有對應的骨架"), "{e}");
+        assert!(!proj.exists(), "被拒絕時不能留下半個專案");
+    }
+
+    /// 只有骨架：單機位照建；多機位要靠聲音對時，找不到原片就說清楚。
+    #[test]
+    fn skeletons_without_videos_work_for_one_camera_but_not_for_several() {
+        let d = tmp("pair-novideo");
+        let (va, vb) = (fake_video(&d.join("elsewhere"), "a.mp4", 1), fake_video(&d.join("elsewhere"), "b.mp4", 2));
+        let sa = colab_skeleton(&d.join("colab"), "a.perception.jsonl", &va);
+        let sb = colab_skeleton(&d.join("colab"), "b.perception.jsonl", &vb);
+        create(&d.join("one"), vec![src(kinds::PERCEPTION_CONTRACT, &sa)], None, Handedness::Right, None).unwrap();
+        let e = create(&d.join("two"), vec![src(kinds::PERCEPTION_CONTRACT, &sa), src(kinds::PERCEPTION_CONTRACT, &sb)], None, Handedness::Right, None).unwrap_err();
+        assert!(e.contains("多機位要靠擊球聲對時"), "{e}");
     }
 
     /// 命令列建的專案也要有「哪個是你」清單；表頭寫的 audio 要拿來偵測擊球聲。

@@ -24,7 +24,8 @@
 | `crates/bm-shuttle` | 含空氣阻力的球飛行模型與擬合 | — |
 | `crates/bm-ffi` | C 介面（`include/bmcoach.h`） | 上面幾個 |
 | `plugins/*` | 每個外掛一個執行檔＋`plugin.json` | 需要的函式庫 |
-| `plugins/perception` | 影片轉骨架（Python）：YOLOX 找人、BlazePose 33 點、找球場線、粗略的球；輸出感知資料格式 | numpy、OpenCV、onnxruntime（第一次使用時自動裝在 `envs/perception/`） |
+| `plugins/perception` | 影片轉骨架（Python）：YOLOX 找人、BlazePose 33 點、找球場線、粗略的球；輸出感知資料格式。主程式叫它（`--job`），也能單獨執行（`--video … --out …`，Colab 用的就是這個） | numpy、OpenCV、onnxruntime（第一次使用時自動裝在 `envs/perception/`；有 onnxruntime-gpu 時自動用 GPU） |
+| `colab/` | 在使用者自己的 Colab 跑影片轉骨架：一格筆記本＋`bmcoach_colab.py`（只負責裝套件、找影片、搬檔案，轉骨架叫同一支 `perception.py`） | — |
 | `tools/bm-pack` | 打包：極小主程式＋外掛庫 | bm-core |
 
 數值函式庫只會被需要它的外掛連結，不會進主程式。
@@ -108,6 +109,14 @@
 - 訊號可以帶 `deps`（檔案裡又引用的檔案，例如多機位清單列的各機位資料與聲音）；快取鍵連它們的內容一起算。
 - 骨架檔（`.bmps` v2）每個人只存第一次到最後一次出現的那一段；v1 照樣讀得進來。
 
+## 在其他裝置轉好的骨架
+
+影片轉骨架是唯一可以搬到別台裝置做的步驟（例如 Colab 的 GPU），進出點只有兩個：開頭的原片，或轉好的骨架。骨架檔表頭帶**影片身分**（`video.id`：大小＋頭尾各 1 MiB 的 SHA-256，換裝置、換資料夾、改檔名都不變），Python 與 Rust 各自實作、用同一組測試資料對答案。
+
+- 建專案（`projectops::create`）：骨架和原片一起丟進來時，用 `bm_core::contract::pair_with_videos` 把每份骨架配回原片，機位照影片順序排；數量不一樣、配不到、重複都拒絕建專案。使用者給了骨架，能力圖就不排「影片轉骨架」。
+- 匯入外掛：選用輸入 `video`；表頭記的聲音路徑在這台找不到的機位，用同一個配對函式從原片找回聲音（多機位對時要用）。找不到就留空並說明，不把不存在的路徑交給下游。
+- 規則與命令列用法：`docs/PERCEPTION_CONTRACT.md` 第 7 節。
+
 ## 不刪檔
 
-程式從不刪除檔案，也不改名（改名可能覆蓋掉別的檔案）。`crates/bm-core/tests/no_delete_audit.rs` 會掃描所有原始碼，出現 `remove_file`、`remove_dir`、`rename` 等呼叫就讓測試失敗。上傳的檔案是複製一份到資料夾；原始檔只讀。
+程式從不刪除檔案，也不改名（改名可能覆蓋掉別的檔案）。`crates/bm-core/tests/no_delete_audit.rs` 會掃描所有原始碼（包括 `colab/`），出現 `remove_file`、`remove_dir`、`rename` 等呼叫就讓測試失敗。上傳的檔案是複製一份到資料夾；原始檔只讀。

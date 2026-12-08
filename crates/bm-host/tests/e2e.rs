@@ -127,7 +127,14 @@ fn cli_install_from_local_repo() {
     let repo = make_repo(&root.join("repo"));
     let (out, err, ok) = run(&["install", "--repo", repo.to_str().unwrap()], &home);
     assert!(ok, "{out}\n{err}");
-    for id in ["import@0.1.0", "court@0.1.0", "audio@0.1.0", "hits@0.1.0", "footwork@0.1.0", "future-x@0.0.1"] {
+    // 版本照各外掛的說明檔（外掛改版時測試不用跟著改）
+    let version = |id: &str| -> String {
+        let m: Value = serde_json::from_slice(&std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins").join(id).join("plugin.json")).unwrap()).unwrap();
+        m["version"].as_str().unwrap().to_string()
+    };
+    let mut ids: Vec<String> = ["import", "court", "audio", "hits", "footwork"].iter().map(|id| format!("{id}@{}", version(id))).collect();
+    ids.push("future-x@0.0.1".into());
+    for id in &ids {
         assert!(home.join("plugins").join(id).is_dir(), "{id} 沒裝：{out}");
     }
     assert!(!home.join("plugins").join("synth@0.1.0").exists(), "沒選的不該裝");

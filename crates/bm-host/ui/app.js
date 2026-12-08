@@ -363,6 +363,9 @@ function repoForm(st) {
 
 // ── 首頁 ─────────────────────────────────────
 
+// 在自己的 Google Colab 跑「影片轉骨架」（筆記本在 repo 的 colab/；說明見 docs/USAGE.md）
+const COLAB_URL = 'https://colab.research.google.com/github/EEGE1698/bmcoach/blob/main/colab/bmcoach_colab.ipynb';
+
 // 俯視球場（13.4 × 6.1 公尺，照實際比例；不拉伸）
 const COURT_SVG = `<svg class="court-mark" viewBox="-6 -6 1352 622" aria-hidden="true">
 <rect x="0" y="0" width="1340" height="610"/>
@@ -390,7 +393,8 @@ function viewHome() {
       h('h1', null, '丟一場比賽影片進來'),
       h('p', null, '拖進這個框，或從電腦選。一支影片就能給建議；同一場有好幾個角度的影片，會用擊球聲自動對時。'),
       h('div', { class: 'row' }, pickBtn),
-      h('p', { class: 'formats' }, '也收擊球聲錄音（WAV）和骨架資料（JSONL、Good-Badminton 輸出）。'),
+      h('p', { class: 'formats' }, '也收擊球聲錄音（WAV）和骨架資料（JSONL、Good-Badminton 輸出）。影片很長、電腦沒有 GPU：可以先',
+        h('a', { href: COLAB_URL, target: '_blank', rel: 'noopener' }, '用 Colab 轉成骨架'), '，再把骨架和原片一起丟進來。'),
       demoSlot,
       status),
     h('figure', { class: 'court-wrap' }, h('div', { svg: COURT_SVG }), h('figcaption', null, '拖到這裡')));
@@ -793,8 +797,14 @@ function viewProject(id) {
         h('div', null, h('b', null, '先選哪一個是你'), '：選了之後，建議才會是針對你的動作（影片裡偵測到 ', String(d.tracks.length), ' 個人）。'),
         h('button', { class: 'btn primary', onclick: () => identityModal(d, load) }, '選哪一個是我')));
     }
-    if (d.sources.some(s => s.kind === 'video') && !pluginReady('perception')) {
-      parts.push(perceptionNotice(!d.sources.some(s => s.kind === 'perception_contract' || s.kind === 'gb_output')));
+    // 骨架是在別台裝置（例如 Colab）轉好、跟原片一起帶進來的：說明配到哪支影片，也就不需要「影片轉骨架」
+    const paired = d.sources.filter(s => s.kind === 'perception_contract' && s.note_zh && s.note_zh.startsWith('對應影片'));
+    if (paired.length) {
+      parts.push(h('p', { class: 'small muted paired' }, '骨架來自其他裝置：', paired.map(s => `${stem(s.name)} → ${s.note_zh.replace(/^對應影片/, '')}`).join('；')));
+    }
+    const hasSkeleton = d.sources.some(s => s.kind === 'perception_contract' || s.kind === 'gb_output');
+    if (d.sources.some(s => s.kind === 'video') && !hasSkeleton && !pluginReady('perception')) {
+      parts.push(perceptionNotice(true));
     }
 
     const fs = d.findings;
