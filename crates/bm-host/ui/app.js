@@ -303,6 +303,7 @@ function viewFeatures(firstRun) {
         },
       }, running ? '加入安裝' : (firstRun ? '安裝並開始' : '安裝選取的功能'))));
     if (!firstRun) parts.push(h('details', { class: 'more' }, h('summary', null, '外掛庫位置'), h('div', { class: 'inner' }, repoForm(st))));
+    if (!firstRun && st.settings) parts.push(h('details', { class: 'more' }, h('summary', null, '執行與效能'), h('div', { class: 'inner' }, perfForm(st))));
     el.replaceChildren(...parts);
   }
 
@@ -361,9 +362,35 @@ function repoForm(st) {
     }, '使用這個位置')));
 }
 
+// 執行設定（settings.json 裡給一般使用者調的幾項；外掛沙箱這種安全設定不放在介面上）
+function perfForm(st) {
+  const s = st.settings;
+  const bg = h('input', { type: 'checkbox', checked: s.background_priority ? true : null });
+  const numIn = (v, min, max) => h('input', { type: 'number', min: String(min), max: String(max), step: '1', value: String(v) });
+  const cores = numIn(s.reserve_cores, 0, Math.max(0, s.cores - 1));
+  const stall = numIn(s.stall_timeout_min, 0, 1440);
+  const up = numIn(s.upload_limit_mb, 1, 1048576);
+  const int = el => (/^\d+$/.test(el.value.trim()) ? Number(el.value.trim()) : NaN);
+  return h('div', null,
+    h('label', { class: 'row', style: 'margin:8px 0' }, bg, h('span', null, '分析時讓別的程式先用電腦（背景優先序）')),
+    h('label', { class: 'field' }, h('span', null, `分析時保留幾個核心不用（這台有 ${s.cores} 個）`), cores),
+    h('label', { class: 'field' }, h('span', null, '外掛幾分鐘沒有進度就當成卡住（0＝不限）'), stall),
+    h('label', { class: 'field' }, h('span', null, '單一上傳檔案的上限（MB）'), up),
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: async () => {
+      const body = { background_priority: bg.checked, reserve_cores: int(cores), stall_timeout_min: int(stall), upload_limit_mb: int(up) };
+      if ([body.reserve_cores, body.stall_timeout_min, body.upload_limit_mb].some(Number.isNaN)) { toast('請填 0 以上的整數'); return; }
+      try { S.state = await api('settings', { method: 'POST', body }); toast('已儲存；之後的分析與上傳照新設定'); route(); } catch (e) { toast(e.message); }
+    } }, '儲存')),
+    h('p', { class: 'small muted' }, '存在 bmcoach 資料夾的 settings.json。外掛沙箱這類安全設定不放在這裡。'));
+}
+
 // ── 首頁 ─────────────────────────────────────
 
-const COURT_SVG = `<svg class="lines" viewBox="0 0 1340 610" preserveAspectRatio="none" aria-hidden="true">
+// 在自己的 Google Colab 跑「影片轉骨架」（筆記本在 repo 的 colab/；說明見 docs/USAGE.md）
+const COLAB_URL = 'https://colab.research.google.com/github/EEGE1698/bmcoach/blob/main/colab/bmcoach_colab.ipynb';
+
+// 俯視球場（13.4 × 6.1 公尺，照實際比例；不拉伸）
+const COURT_SVG = `<svg class="court-mark" viewBox="-6 -6 1352 622" aria-hidden="true">
 <rect x="0" y="0" width="1340" height="610"/>
 <line x1="0" y1="46" x2="1340" y2="46"/><line x1="0" y1="564" x2="1340" y2="564"/>
 <line x1="472" y1="0" x2="472" y2="610"/><line x1="868" y1="0" x2="868" y2="610"/>
@@ -374,16 +401,26 @@ const COURT_SVG = `<svg class="lines" viewBox="0 0 1340 610" preserveAspectRatio
 function viewHome() {
   const el = h('div');
   const listBox = h('div');
-  const status = h('p', { class: 'small', 'aria-live': 'polite' });
+  const status = h('p', { class: 'small upload-status', 'aria-live': 'polite' });
   const demoBtn = h('button', { class: 'btn on-court', onclick: () => startDemo(false) }, '用示範資料試跑');
   const fullBtn = h('button', { class: 'btn on-court', onclick: () => startDemo(true), title: '雙機位、120 fps、球與球拍：3D 骨架、發力鏈、落地風險、球種都會跑（約半分鐘）' }, '完整示範（雙機位 3D）');
   const pickBtn = h('button', { class: 'btn primary big', onclick: () => openFileBrowser(addPaths) }, '從電腦選檔案');
-  const court = h('section', { class: 'dropcourt', svg: COURT_SVG });
-  court.append(h('div', { class: 'inner' },
-    h('h1', null, '把比賽影片或骨架資料丟進來'),
-    h('p', null, '一支影片就能給建議；多支機位會用擊球聲自動對時。'),
-    h('div', { class: 'row', style: 'justify-content:center' }, pickBtn, demoBtn, fullBtn),
-    status));
+  // 示範是給第一次用的人：還沒有分析時放在投放區裡，有了之後退到清單下面的一行
+  const demoLabel = h('span', { class: 'demo-label' }, '還沒有影片？');
+  const demoRow = h('div', { class: 'demo-row' }, demoLabel, demoBtn, fullBtn);
+  const demoSlot = h('div');
+  // 投放區：左邊是要做的事（靠左對齊），右邊是照比例畫的球場，拖檔案進來時球場線變黃
+  const court = h('section', { class: 'dropcourt' });
+  court.append(
+    h('div', { class: 'inner' },
+      h('h1', null, '丟一場比賽影片進來'),
+      h('p', null, '拖進這個框，或從電腦選。一支影片就能給建議；同一場有好幾個角度的影片，會用擊球聲自動對時。'),
+      h('div', { class: 'row' }, pickBtn),
+      h('p', { class: 'formats' }, '也收擊球聲錄音（WAV）和骨架資料（JSONL、Good-Badminton 輸出）。影片很長、電腦沒有 GPU：可以先',
+        h('a', { href: COLAB_URL, target: '_blank', rel: 'noopener' }, '用 Colab 轉成骨架'), '，再把骨架和原片一起丟進來。'),
+      demoSlot,
+      status),
+    h('figure', { class: 'court-wrap' }, h('div', { svg: COURT_SVG }), h('figcaption', null, '拖到這裡')));
   court.addEventListener('dragover', e => { e.preventDefault(); court.classList.add('over'); });
   court.addEventListener('dragleave', () => court.classList.remove('over'));
   court.addEventListener('drop', async e => {
@@ -415,12 +452,27 @@ function viewHome() {
 
   function render() {
     const st = S.state;
-    demoBtn.hidden = !(pluginReady('synth') || pluginQueued('synth'));
-    fullBtn.hidden = demoBtn.hidden;
-    const projects = st.projects || [];
-    listBox.replaceChildren(
+    const canDemo = pluginReady('synth') || pluginQueued('synth');
+    const all = st.projects || [];
+    // 封存的先收起來（檔案、結果都還在）；按一下才列出
+    const archived = all.filter(p => p.archived);
+    const projects = S.showArchived ? all : all.filter(p => !p.archived);
+    const returning = all.length > 0;
+    court.classList.toggle('compact', returning);
+    demoLabel.textContent = returning ? '試用示範資料：' : '還沒有影片？';
+    demoBtn.className = fullBtn.className = returning ? 'btn quiet small' : 'btn on-court';
+    demoRow.hidden = !canDemo;
+    if (returning) demoSlot.replaceChildren(); else demoSlot.replaceChildren(demoRow);
+    // replaceChildren 會把 null 印成文字，所以只放真的有的東西
+    listBox.replaceChildren(...[
       h('h2', null, '你的分析'),
-      h('div', { class: 'list' }, projects.length ? projects.map(projectRow) : h('div', { class: 'empty' }, '還沒有分析。丟一支影片或骨架資料進來，或先用示範資料試跑。')));
+      h('div', { class: 'list' }, returning
+        ? (projects.length ? projects.map(projectRow) : h('div', { class: 'empty' }, '分析都封存了。'))
+        : h('div', { class: 'empty' }, '還沒有分析。比賽影片丟進上面的框就會開始。')),
+      archived.length ? h('button', { class: 'linkbtn ink', onclick: () => { S.showArchived = !S.showArchived; render(); } },
+        S.showArchived ? '收起封存的分析' : `顯示封存的 ${archived.length} 個分析`) : null,
+      returning ? demoRow : null,
+    ].filter(Boolean));
   }
 
   el.append(court, listBox);
@@ -445,7 +497,7 @@ function projectRow(p) {
   }
   return h('a', { class: 'item', href: '#/p/' + encodeURIComponent(p.id) },
     h('div', null,
-      h('div', { class: 'title' }, p.name),
+      h('div', { class: 'title' }, p.name, p.archived ? h('span', { class: 'tag' }, '已封存') : null),
       h('div', { class: 'meta' },
         h('span', { class: 'num' }, fmtDate(p.created_unix)),
         p.sources.length ? h('span', null, p.sources.filter(s => s.kind !== 'audio_source' || p.sources.length === 1).map(s => stem(s.name)).join('、')) : null,
@@ -455,9 +507,10 @@ function projectRow(p) {
 
 // ── 加檔案：上傳（拖進來）或選路徑（不複製） ───────────────
 
-function uploadOne(file, onProgress) {
+function uploadOne(file, onProgress, onStart) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    if (onStart) onStart(xhr);
     xhr.open('POST', '/api/upload?name=' + encodeURIComponent(file.name));
     xhr.setRequestHeader('X-BM-Token', TOKEN);
     xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
@@ -467,24 +520,36 @@ function uploadOne(file, onProgress) {
       if (xhr.status >= 200 && xhr.status < 300) resolve(j); else reject(new Error(j.error || ('上傳失敗 ' + xhr.status)));
     };
     xhr.onerror = () => reject(new Error('上傳中斷'));
+    xhr.onabort = () => reject(Object.assign(new Error('已取消'), { cancelled: true }));
     xhr.send(file);
   });
 }
 
 async function uploadFiles(files, statusEl) {
   const added = [];
-  for (let i = 0; i < files.length; i++) {
+  // 大影片傳錯了可以停：取消正在傳的這個和後面還沒傳的（沒傳完的部分留在上傳資料夾，標成不完整，不會被拿去分析）
+  let xhr = null, stop = false;
+  const cancel = h('button', { class: 'linkbtn ink', onclick: () => { stop = true; if (xhr) xhr.abort(); } }, '取消上傳');
+  const text = h('span');
+  statusEl.replaceChildren(text, ' ', cancel);
+  const total = [...files].reduce((s, f) => s + (f.size || 0), 0) || 1;
+  let done = 0;
+  for (let i = 0; i < files.length && !stop; i++) {
     const f = files[i];
     try {
       const r = await uploadOne(f, frac => {
-        statusEl.textContent = `複製第 ${i + 1}/${files.length} 個檔案 ${Math.round(frac * 100)}%（原檔不動）`;
-      });
+        const all = files.length > 1 ? `，全部 ${Math.round(100 * (done + frac * f.size) / total)}%` : '';
+        text.textContent = `複製第 ${i + 1}/${files.length} 個檔案 ${Math.round(frac * 100)}%${all}（原檔不動）`;
+      }, x => { xhr = x; });
       added.push(r.info);
     } catch (e) {
-      toast(`${f.name}：${e.message}`);
+      if (!e.cancelled) toast(`${f.name}：${e.message}`);
     }
+    done += f.size || 0;
   }
-  statusEl.textContent = '';
+  xhr = null;
+  statusEl.replaceChildren();
+  if (stop) toast(added.length ? `已取消；先加入已傳完的 ${added.length} 個檔案` : '已取消上傳');
   if (added.length) {
     S.pending.push(...added);
     savePending();
@@ -649,14 +714,19 @@ function detailList(f, onClip) {
   if (f.causes_zh.length) add('因果', f.causes_zh.map(c => h('div', null, c)));
   for (const a of f.advice) add(a.role === 'cue' ? '提示' : '練習', h('span', { class: a.role === 'cue' ? 'cue-l' : '' }, a.text_zh), h('span', { class: 'small muted' }, `（錯用風險：${a.risk_zh}）`));
   if (f.target_zh) add('達標', f.target_zh);
-  if (f.clips.length) add('片段', h('div', { class: 'chips' }, f.clips.map(c => h('button', { class: 'chip num', onclick: () => onClip(c.t_us), title: '在重播裡看這一球' }, c.clock, c.note_zh ? `（${c.note_zh}）` : ''))));
+  if (f.clips.length) add('片段', h('div', { class: 'chips' }, f.clips.map(c => h('button', { class: 'chip num', onclick: () => onClip(c.t_us, f), title: '在重播裡看這一球' }, c.clock, c.note_zh ? `（${c.note_zh}）` : ''))));
   for (const a of f.withheld) add('暫不給', h('span', { class: 'withheld' }, `${a.text_zh}（錯用風險${a.risk_zh}，證據目前只到${f.tier_zh}）`));
   if (f.tier_notes_zh.length) add('等級', h('span', { class: 'small muted' }, f.tier_notes_zh.join('；')));
   return h('dl', { class: 'detail' }, rows);
 }
 
+// 細節鏡頭比的是「對手出手那一刻起的墊步與第一步」，只對步法類發現有意義；
+// 落地、發力、擊球點、球路的發現配上墊步對照會答非所問，所以不配
+const COMPARE_PRODUCERS = ['footwork', 'contrast'];
+
 function pickReps(anim, f) {
   if (!anim || !anim.reps || !anim.reps.length) return null;
+  if (!COMPARE_PRODUCERS.includes(f.producer)) return null;
   const reps = anim.reps.filter(r => r.clip && r.clip.skel && r.clip.skel.length);
   const byT = new Map(reps.map(r => [r.opp_hit_t, r]));
   const good = reps.find(r => r.outcome === 'good' && r.split === true) || reps.find(r => r.outcome === 'good');
@@ -676,6 +746,7 @@ function viewProject(id) {
   let anim = null;
   let shownRun = -1;
   let shownJobState = null;
+  let shownBusy = null;
   let revealed = false;
   let replay = null;
   let compare = null;
@@ -683,7 +754,8 @@ function viewProject(id) {
   let dead = false;
   const runningBox = h('div');
 
-  async function load() {
+  // force：名稱這類設定改了（分析次數、忙不忙都沒變），整頁也要重畫
+  async function load(force) {
     clearTimeout(timer);
     if (dead) return;
     try {
@@ -695,13 +767,18 @@ function viewProject(id) {
     const run = detail.runs[0] ? detail.runs[0].run : 0;
     const job = detail.job;
     const active = job && ACTIVE.includes(job.state);
-    if (run !== shownRun) {
+    const runChanged = run !== shownRun;
+    if (runChanged) {
       anim = null;
       if (detail.anim) {
         try { anim = await api('projects/' + encodeURIComponent(id) + '/anim'); } catch { anim = null; }
       }
+    }
+    // 開始重算、算完：都要重畫（舊結果要標成「上一次的」、算完換掉）
+    if (runChanged || force === true || !!active !== shownBusy) {
       renderAll();
       shownRun = run;
+      shownBusy = !!active;
     }
     renderRunning();
     shownJobState = job ? job.state : null;
@@ -732,8 +809,11 @@ function viewProject(id) {
     try { await api(`projects/${encodeURIComponent(id)}/run`, { method: 'POST', body: {} }); shownJobState = 'queued'; load(); poll(); } catch (e) { toast(e.message); }
   }
 
-  function seekReplay(t_us) {
+  function seekReplay(t_us, f) {
     if (!replay) { toast('這次分析沒有動畫資料（需要「球場骨架動畫」功能）'); return; }
+    // 從某一項發現點進來：重播上方列出這一項的每一球，可以直接上一球／下一球，不用捲回去找
+    if (f && f.clips && f.clips.length) replay.setFocus(f.title_zh, f.clips, f.clips.findIndex(c => c.t_us === t_us));
+    else replay.setFocus(null);
     replay.seek(t_us - 800000);
     replay.play();
     replay.el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
@@ -750,6 +830,11 @@ function viewProject(id) {
     const parts = [];
     parts.push(h('div', { class: 'crumb' }, h('a', { href: '#/' }, '‹ 全部分析')));
     const reveal = !revealed && d.runs.length > 0;
+    const busy = d.job && ['queued', 'running', 'waiting_install'].includes(d.job.state);
+    // 還沒選哪一個是你：下面會有「選哪一個是我」的主要按鈕，同一個畫面只留一個實心按鈕
+    const needWho = d.project && d.project.me == null && Array.isArray(d.tracks) && d.tracks.length && !busy;
+    let tplDetails = null;
+    const openTemplates = () => { if (!tplDetails) return; tplDetails.open = true; tplDetails.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); };
     parts.push(h('div', { class: 'phead' },
       h('div', null,
         h('h1', null, d.name),
@@ -757,21 +842,28 @@ function viewProject(id) {
           h('span', null, d.sources.filter(s => !(s.kind === 'audio_source' && s.note_zh)).map(s => stem(s.name)).join('、')),
           last ? h('span', { class: 'num' }, `第 ${last.run} 次分析 ${fmtDate(last.started_unix)}`) : h('span', null, '還沒分析'),
           last ? h('span', { class: 'num' }, `耗時 ${fmtDur(last.total_ms)}`) : null,
-          d.project && d.project.me != null ? h('span', null, `你是編號 ${d.project.me}`) : h('span', null, '還沒指定哪個是你'))),
+          d.project && d.project.me != null ? h('span', null, `你是編號 ${d.project.me}`) : h('span', null, '還沒指定哪個是你'),
+          last ? h('button', { class: 'linkbtn ink', onclick: openTemplates }, `跟「${(d.template && d.template.name_zh) || '基準'}」比`) : null)),
       h('div', { class: 'row' },
+        last && d.findings.length ? h('button', { class: 'btn', onclick: () => copySummary(d) }, '複製摘要') : null,
         d.has_frame ? h('button', { class: 'btn', onclick: () => courtModal(d, load) }, '手動點球場角') : null,
         h('button', { class: 'btn', onclick: () => identityModal(d, load) }, '我是哪一個'),
-        h('button', { class: 'btn primary', onclick: rerun }, '重新分析'))));
+        h('button', { class: needWho ? 'btn' : 'btn primary', onclick: rerun }, '重新分析'))));
     parts.push(runningBox);
     // 還沒選哪一個是你：建議不會是針對你的。分析跑完、有人可選時，放在最上面提醒（不是只有角落一個按鈕）
-    const busy = d.job && ['queued', 'running', 'waiting_install'].includes(d.job.state);
-    if (d.project && d.project.me == null && Array.isArray(d.tracks) && d.tracks.length && !busy) {
+    if (needWho) {
       parts.push(h('section', { class: 'notice who' },
         h('div', null, h('b', null, '先選哪一個是你'), '：選了之後，建議才會是針對你的動作（影片裡偵測到 ', String(d.tracks.length), ' 個人）。'),
         h('button', { class: 'btn primary', onclick: () => identityModal(d, load) }, '選哪一個是我')));
     }
-    if (d.sources.some(s => s.kind === 'video') && !pluginReady('perception')) {
-      parts.push(perceptionNotice(!d.sources.some(s => s.kind === 'perception_contract' || s.kind === 'gb_output')));
+    // 骨架是在別台裝置（例如 Colab）轉好、跟原片一起帶進來的：說明配到哪支影片，也就不需要「影片轉骨架」
+    const paired = d.sources.filter(s => s.kind === 'perception_contract' && s.note_zh && s.note_zh.startsWith('對應影片'));
+    if (paired.length) {
+      parts.push(h('p', { class: 'small muted paired' }, '骨架來自其他裝置：', paired.map(s => `${stem(s.name)} → ${s.note_zh.replace(/^對應影片/, '')}`).join('；')));
+    }
+    const hasSkeleton = d.sources.some(s => s.kind === 'perception_contract' || s.kind === 'gb_output');
+    if (d.sources.some(s => s.kind === 'video') && !hasSkeleton && !pluginReady('perception')) {
+      parts.push(perceptionNotice(true));
     }
 
     const fs = d.findings;
@@ -781,14 +873,19 @@ function viewProject(id) {
         failed.map(m => h('p', null, h('b', null, `「${m.title_zh}」失敗：`), m.detail_zh || '沒有說明原因'))));
     }
     if (last) {
+      // 改了設定正在重算：舊結果先留著看，但標清楚是上一次的，跑完自動換上新的
+      const dim = busy ? ' updating' : '';
+      if (busy) parts.push(h('p', { class: 'updating-note' }, `正在依新設定重新分析；下面先顯示第 ${last.run} 次的結果，跑完會自動換上新的。`));
       if (fs.length) {
-        parts.push(heroEl(fs[0], revs.get(fs[0].id)));
+        const hero = heroEl(fs[0], revs.get(fs[0].id));
+        if (dim) hero.classList.add('updating');
+        parts.push(hero);
       } else {
-        parts.push(h('div', { class: 'hero-empty' }, '這次的證據還不夠提出建議。看看下面「補上這些，能多看到」。'));
+        parts.push(h('div', { class: 'hero-empty' + dim }, '這次的證據還不夠提出建議。看看下面「補上這些，能多看到」。'));
       }
       if (fs.length > 1) {
         parts.push(h('h2', null, '其他發現'));
-        parts.push(h('div', { class: 'findings' }, fs.slice(1).map(f => findingRow(f, revs.get(f.id)))));
+        parts.push(h('div', { class: 'findings' + dim }, fs.slice(1).map(f => findingRow(f, revs.get(f.id)))));
       }
       if ((d.stale || []).length) {
         parts.push(h('details', { class: 'more stale' },
@@ -807,34 +904,39 @@ function viewProject(id) {
         parts.push(h('h2', null, '重播'));
         parts.push(replay.el);
       }
+      // 次要的東西收成一組（一個框、列與列之間用線分開），不是一疊一樣大的卡片
+      const more = [];
       parts.push(h('h2', { class: 'quiet-h' }, '更多'));
-      parts.push(h('details', { class: 'more' }, h('summary', null, '跟誰比（範本）'), h('div', { class: 'inner' }, templateBox(d, load))));
+      tplDetails = h('details', { class: 'more' }, h('summary', null, '跟誰比（範本）'), h('div', { class: 'inner' }, templateBox(d, load)));
+      more.push(tplDetails);
       if (last.unlock.length) {
-        parts.push(h('details', { class: 'more' }, h('summary', null, `補上資料能多看到 ${last.unlock.length} 項`), h('div', { class: 'inner' },
+        more.push(h('details', { class: 'more' }, h('summary', null, `補上資料能多看到 ${last.unlock.length} 項`), h('div', { class: 'inner' },
           h('ul', { class: 'unlock' }, last.unlock.map(u => h('li', null, h('div', null, u.hint_zh), h('div', { class: 'gets' }, '能多看到：', u.unlocks.join('、'))))))));
       }
       if (d.carried && d.carried.length) {
-        parts.push(h('details', { class: 'more' }, h('summary', null, `這次沒選的功能：上次的 ${d.carried.length} 項發現（沒有重新確認）`),
+        more.push(h('details', { class: 'more' }, h('summary', null, `這次沒選的功能：上次的 ${d.carried.length} 項發現（沒有重新確認）`),
           h('div', { class: 'inner' }, h('ul', { class: 'carried' }, d.carried.map(f => h('li', null, tierEl(f.tier, f.tier_zh), ' ', f.title_zh))),
             h('p', { class: 'small muted' }, '要重新確認，在「選擇要跑的分析」把它們勾回來再分析一次。'))));
       }
-      if (d.modules && d.modules.length) parts.push(selectionPanel(d, () => { shownJobState = 'queued'; load(); poll(); }));
-      parts.push(h('details', { class: 'more' }, h('summary', null, '還在規劃的分析'), h('div', { class: 'inner' },
+      if (d.modules && d.modules.length) more.push(selectionPanel(d, () => { shownJobState = 'queued'; load(); poll(); }));
+      more.push(h('details', { class: 'more' }, h('summary', null, '改名、封存'), h('div', { class: 'inner' }, manageBox(d, () => load(true)))));
+      more.push(h('details', { class: 'more' }, h('summary', null, '還在規劃的分析'), h('div', { class: 'inner' },
         last.planned.length ? h('table', { class: 'status' }, last.planned.map(m => h('tr', null, h('td', null, m.title_zh), h('td', { class: 'small' }, m.detail_zh))))
           : h('p', { class: 'muted' }, '沒有裝規劃中功能的說明檔。'))));
-      parts.push(h('details', { class: 'more' }, h('summary', null, '這次每個功能的執行狀態'), h('div', { class: 'inner' },
+      more.push(h('details', { class: 'more' }, h('summary', null, '這次每個功能的執行狀態'), h('div', { class: 'inner' },
         h('table', { class: 'status' }, last.modules.map(m => h('tr', null,
           h('td', null, m.title_zh),
           h('td', { class: 'st st-' + m.status }, MOD_LABEL[m.status] || m.status),
           h('td', { class: 'small num muted' }, m.elapsed_ms ? fmtDur(m.elapsed_ms) : ''),
           h('td', { class: 'small' }, m.detail_zh)))))));
-      parts.push(h('details', { class: 'more' }, h('summary', null, '分析紀錄'), h('div', { class: 'inner' },
+      more.push(h('details', { class: 'more' }, h('summary', null, '分析紀錄'), h('div', { class: 'inner' },
         h('table', { class: 'status' }, d.runs.map(r => h('tr', null,
           h('td', { class: 'num' }, `第 ${r.run} 次`),
           h('td', { class: 'num' }, fmtDate(r.started_unix)),
           h('td', { class: 'num muted' }, fmtDur(r.total_ms)),
           h('td', { class: 'small' }, `${r.modules.filter(m => m.status === 'ran').length} 個功能完成`)))),
         h('p', { class: 'small muted' }, '資料夾：', d.dir))));
+      parts.push(h('div', { class: 'more-group' }, more));
     }
     if (reveal) {
       // 第一次看到結果：由上往下依序出現（重點先到），之後輪詢更新不再播
@@ -848,37 +950,51 @@ function viewProject(id) {
     const cue = f.advice.find(a => a.role === 'cue');
     const practice = f.advice.find(a => a.role === 'practice');
     const reps = pickReps(anim, f);
-    const side = h('div', { class: 'side' });
+    // 有對照動畫才分兩欄；沒有就整張給文字，說明放在片段下面（不留一大塊空白）
+    let side = null, note = null;
     if (reps) {
       compare = new Compare(anim, reps.bad, reps.good);
-      side.append(compare.el);
+      side = h('div', { class: 'side' }, compare.el);
     } else {
-      side.append(h('p', { class: 'small', style: 'opacity:.8' }, anim ? '這項發現沒有對應的接球片段。' : '裝了「球場骨架動畫」功能，這裡會出現「這一球 vs 你的好球」的骨架對照。'));
+      const msg = !anim ? '裝了「球場骨架動畫」功能，這裡會出現「這一球 vs 你的好球」的骨架對照。'
+        : !COMPARE_PRODUCERS.includes(f.producer) ? '「這一球 vs 你的好球」對照目前只做步法（墊步、第一步）；這一項點上面的時間，到下面的重播看那一球。'
+        : '這項發現沒有對應的接球片段。';
+      note = h('p', { class: 'small hero-note' }, msg);
     }
+    // 「現在 → 目標」放在表面：學員一眼看到差多少；其他依據收在「為什麼這麼說」。
+    // 有覆蓋率的發現（例：墊步 6/12），覆蓋率本身就是「現在」，目標直接接在它下面；
+    // 沒有的，用第一個量測值當「現在」（它跟目標講的是同一件事）
+    const cov = !!f.coverage_zh;
+    const m0 = cov ? null : f.metrics[0];
+    const gap = m0 || f.target_zh ? h('dl', { class: 'gap' },
+      m0 ? [h('dt', null, '現在'), h('dd', null, m0.label_zh, '：', h('span', { class: 'num' }, m0.value_zh))] : null,
+      f.target_zh ? [h('dt', null, '目標'), h('dd', null, f.target_zh)] : null) : null;
     const kv = [];
     const add = (k, v) => kv.push(h('dt', null, k), h('dd', null, v));
     if (f.situation_zh) add('什麼時候', f.situation_zh);
-    for (const m of f.metrics.slice(0, 2)) add('量到', [m.label_zh, '：', h('span', { class: 'num' }, m.value_zh)]);
-    if (f.target_zh) add('目標', f.target_zh);
+    for (const m of f.metrics.slice(cov ? 0 : 1, cov ? 2 : 3)) add(cov ? '量到' : '也量到', [m.label_zh, '：', h('span', { class: 'num' }, m.value_zh)]);
     if (f.causes_zh.length) add('會影響', f.causes_zh[0]);
     // 片段：先給 3 個，其他收起來
-    const clipBtn = c => h('button', { class: 'chip num', onclick: () => seekReplay(c.t_us) }, c.clock, c.note_zh ? `（${c.note_zh}）` : '');
+    const clipBtn = c => h('button', { class: 'chip num', onclick: () => seekReplay(c.t_us, f) }, c.clock, c.note_zh ? `（${c.note_zh}）` : '');
     const clips = f.clips.length ? h('div', { class: 'chips', style: 'margin-top:14px' },
       h('span', { class: 'small', style: 'opacity:.8' }, '看這幾球：'),
       f.clips.slice(0, 3).map(clipBtn),
       f.clips.length > 3 ? h('details', { class: 'chips-more' }, h('summary', { class: 'chip' }, `還有 ${f.clips.length - 3} 球`), f.clips.slice(3).map(clipBtn)) : null) : null;
-    return h('section', { class: 'hero', 'aria-label': '先改這一件' },
+    return h('section', { class: side ? 'hero' : 'hero solo', 'aria-label': '先改這一件' },
       h('div', null,
         h('div', { class: 'label' }, h('span', null, '先改這一件', revBadge(rev)), h('span', { class: 'row', style: 'gap:10px' }, tierEl(f.tier, f.tier_zh), h('span', null, f.kind_zh))),
         h('h1', null, f.title_zh),
         f.coverage ? coverageEl(f.coverage) : null,
         f.coverage_zh ? h('div', { class: 'covtext num' }, f.coverage_zh) : null,
+        cov ? gap : null,
         cue ? h('p', { class: 'cue' }, cue.text_zh) : null,
+        cov ? null : gap,
         practice ? h('p', { class: 'practice' }, h('b', null, '怎麼練　'), practice.text_zh) : null,
         h('p', { class: 'small', style: 'opacity:.75;margin:8px 0 0' }, '練一陣子再錄一場上傳，會自動跟這次比，在「進步」看得到有沒有變好。'),
         clips,
+        note,
         h('details', { class: 'hero-more' }, h('summary', null, '為什麼這麼說'),
-          h('dl', { class: 'kv' }, kv),
+          kv.length ? h('dl', { class: 'kv' }, kv) : null,
           f.withheld.length ? h('p', { class: 'small', style: 'opacity:.75' }, '暫不給：', f.withheld.map(a => a.text_zh).join('；'), `（證據目前只到${f.tier_zh}）`) : null)),
       side);
   }
@@ -949,21 +1065,96 @@ function selectionPanel(d, after) {
   return panel;
 }
 
+// ── 改名、封存（不刪任何東西）──────────────────────
+
+function manageBox(d, after) {
+  const input = h('input', { type: 'text', value: d.name, maxlength: '80', 'aria-label': '分析名稱' });
+  const archived = !!(d.project && d.project.archived);
+  const post = async (what, body, msg) => {
+    try {
+      await api(`projects/${encodeURIComponent(d.id)}/${what}`, { method: 'POST', body });
+      // 首頁清單用的是全域狀態：馬上更新，回首頁才不會看到舊名字、還沒收起來的封存
+      try { S.state = await api('state'); } catch { /* 下一次輪詢會補上 */ }
+      toast(msg);
+      after();
+    } catch (e) { toast(e.message); }
+  };
+  return h('div', null,
+    h('label', { class: 'field' }, h('span', null, '名稱'), input),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn', onclick: () => post('name', { name: input.value }, '已改名') }, '儲存名稱'),
+      h('button', { class: 'btn', onclick: () => post('archive', { archived: !archived }, archived ? '已取消封存' : '已封存，首頁清單先收起來') }, archived ? '取消封存' : '封存')),
+    h('p', { class: 'small muted' }, '封存只是從首頁清單收起來，檔案和結果都還在，隨時可以取消封存。改名只改顯示的名字，資料夾不動。'));
+}
+
+// ── 複製摘要：貼到聊天軟體給球友、教練看 ──────────────
+
+function summaryText(d) {
+  const last = d.runs[0];
+  const lines = [`${d.name}（第 ${last.run} 次分析，${fmtDate(last.started_unix)}）`];
+  d.findings.slice(0, 5).forEach((f, i) => {
+    const cue = f.advice.find(a => a.role === 'cue');
+    const practice = f.advice.find(a => a.role === 'practice');
+    const m = f.metrics[0];
+    lines.push('', `${i + 1}. ${f.title_zh}（${f.tier_zh}）`);
+    // 跟頁面一樣：有覆蓋率（例：墊步 6/12）就用它當「現在」
+    if (f.coverage_zh) lines.push(`   現在：${f.coverage_zh}`);
+    else if (m) lines.push(`   現在：${m.label_zh} ${m.value_zh}`);
+    if (f.target_zh) lines.push(`   目標：${f.target_zh}`);
+    if (cue) lines.push(`   提示：${cue.text_zh}`);
+    if (practice) lines.push(`   怎麼練：${practice.text_zh}`);
+    if (f.clips.length) lines.push(`   看這幾球（影片時間）：${f.clips.slice(0, 5).map(c => c.clock).join('、')}`);
+  });
+  if (d.findings.length > 5) lines.push('', `另外還有 ${d.findings.length - 5} 項，在分析頁看得到。`);
+  return lines.join('\n');
+}
+
+async function copySummary(d) {
+  const text = summaryText(d);
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('已複製摘要，可以直接貼到聊天軟體');
+  } catch {
+    // 瀏覽器不讓寫剪貼簿：把文字放在視窗裡，自己選取複製
+    const area = h('textarea', { class: 'copybox', readonly: true, rows: '14', 'aria-label': '摘要' });
+    area.value = text;
+    const bg = h('div', { class: 'modal-bg', onclick: e => { if (e.target === bg) bg.remove(); } },
+      h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '摘要' },
+        h('header', null, h('h3', null, '摘要'), h('button', { class: 'btn quiet', onclick: () => bg.remove() }, '關閉')),
+        h('div', { class: 'content' }, h('p', { class: 'small muted' }, '瀏覽器不讓程式直接寫剪貼簿，請自己選取複製。'), area)));
+    document.body.append(bg);
+    area.focus();
+    area.select();
+  }
+}
+
 function identityModal(d, after) {
   const tracks = Array.isArray(d.tracks) ? d.tracks : [];
   let me = d.project ? d.project.me : null;
   const lefty = h('input', { type: 'checkbox', checked: d.project && d.project.handedness === 'left' ? true : null });
-  const numInput = h('input', { type: 'text', inputmode: 'numeric', value: me != null ? String(me) : '', placeholder: '例如 1' });
+  const numInput = h('input', { type: 'text', inputmode: 'numeric', value: me != null ? String(me) : '', placeholder: '例如 1', 'aria-describedby': 'me-err' });
+  const numErr = h('p', { class: 'field-err', id: 'me-err', role: 'alert' });
+  numInput.addEventListener('input', () => { numErr.textContent = ''; numInput.removeAttribute('aria-invalid'); });
   const body = tracks.length
     ? h('div', { class: 'choice' }, tracks.map(t => h('label', null, h('input', { type: 'radio', name: 'me2', checked: t.id === me ? true : null, onchange: () => { me = t.id; } }), h('span', null, t.label_zh))))
-    : h('label', { class: 'field' }, h('span', null, '骨架資料裡你的編號'), numInput);
+    : h('div', null, h('label', { class: 'field' }, h('span', null, '骨架資料裡你的編號'), numInput), numErr);
   const bg = h('div', { class: 'modal-bg', onclick: e => { if (e.target === bg) bg.remove(); } },
     h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '我是哪一個' },
       h('header', null, h('h3', null, '我是哪一個'), h('button', { class: 'btn quiet', onclick: () => bg.remove() }, '關閉')),
       h('div', { class: 'content' }, body, h('label', { class: 'row', style: 'margin:16px 0' }, lefty, h('span', null, '我是左手持拍'))),
       h('footer', null, h('span', { class: 'small muted' }, '改完會重新分析；姿態等前段結果會沿用，不必重算。'), h('span', { class: 'spacer' }),
         h('button', { class: 'btn primary', onclick: async () => {
-          if (!tracks.length) me = numInput.value.trim() === '' ? null : Number(numInput.value);
+          if (!tracks.length) {
+            // 只收 0 以上的整數；空白＝不指定。「1號」「abc」以前會變成 NaN，送出去被當成「不指定」，默默清掉原本的設定
+            const raw = numInput.value.trim();
+            if (raw !== '' && !/^\d+$/.test(raw)) {
+              numErr.textContent = '編號要是數字（例如 1）；不想指定就留空';
+              numInput.setAttribute('aria-invalid', 'true');
+              numInput.focus();
+              return;
+            }
+            me = raw === '' ? null : Number(raw);
+          }
           try {
             await api(`projects/${encodeURIComponent(d.id)}/identity`, { method: 'POST', body: { me, left_handed: lefty.checked } });
             bg.remove();
@@ -1093,7 +1284,13 @@ function courtModal(d, after) {
   // 圖片也要帶通行碼（放在標頭，不放網址），所以用 fetch 取回再顯示
   fetch(`/api/projects/${encodeURIComponent(d.id)}/frame`, { headers: { 'X-BM-Token': TOKEN } })
     .then(r => r.ok ? r.blob() : Promise.reject(new Error('讀不到畫面')))
-    .then(b => { img.src = URL.createObjectURL(b); })
+    .then(b => {
+      // 圖片解完就放掉暫存網址（反覆開關這個視窗不會一直累積記憶體）
+      const u = URL.createObjectURL(b);
+      img.addEventListener('load', () => URL.revokeObjectURL(u), { once: true });
+      img.addEventListener('error', () => URL.revokeObjectURL(u), { once: true });
+      img.src = u;
+    })
     .catch(() => { hint.textContent = '讀不到畫面（只有從影片分析的專案才有）'; });
   save.onclick = async () => {
     try {
@@ -1136,58 +1333,116 @@ function viewProgress() {
       body.replaceChildren(...parts);
       return;
     }
-    parts.push(h('p', { class: 'lead' }, `${d.n_projects} 次分析。每格是一項指標：大字是最近一次，線是歷次變化，淡綠色帶是基準範圍。`));
+    parts.push(h('p', { class: 'lead' }, `${d.n_projects} 次分析。線是每次分析的數字，淡色帶是基準範圍。`));
+    // 這頁的主角是「這週練什麼、練了有沒有變好」：每項練習旁邊直接畫它的數字，不另外排一格一格的卡片
+    const byKey = new Map(d.series.map(s => [s.key, s]));
+    const used = new Set();
     if (d.practice.length) {
       parts.push(h('h2', null, '這週練習'));
-      parts.push(h('ol', { class: 'practice' }, d.practice.map(p => h('li', null,
-        h('div', { class: 'title' }, p.title_zh),
-        h('div', null, p.practice_zh),
-        p.target_zh ? h('div', { class: 'small muted' }, '達標：', p.target_zh) : null))));
+      parts.push(h('ol', { class: 'plan' }, d.practice.map(p => {
+        const s = p.metric ? byKey.get(p.metric) : null;
+        if (s) used.add(s.key);
+        return h('li', { class: 'prow' },
+          h('div', { class: 'ptext' },
+            h('div', { class: 'title' }, p.title_zh),
+            h('div', null, p.practice_zh),
+            p.target_zh ? h('div', { class: 'small muted' }, '達標：', p.target_zh) : null),
+          s ? metricBlock(s) : h('div', { class: 'small muted pnone' }, '這項沒有單一數字可以畫；下次分析看這個發現還在不在。'));
+      })));
       parts.push(h('p', { class: 'small muted' }, '依最近一次分析的優先順序：', h('a', { href: '#/p/' + encodeURIComponent(d.practice[0].project) }, d.practice[0].project_name)));
     }
-    // 先看最重要的 4 項（和這週練習有關的排前面），其他收起來
-    parts.push(h('h2', null, '關鍵數字'));
-    parts.push(h('div', { class: 'tiles' }, d.series.slice(0, 4).map(statTile)));
-    if (d.series.length > 4) {
-      parts.push(h('details', { class: 'more' }, h('summary', null, `其他數字（${d.series.length - 4} 項）`),
-        h('div', { class: 'inner' }, h('div', { class: 'tiles' }, d.series.slice(4).map(statTile)))));
+    const rest = d.series.filter(s => !used.has(s.key));
+    const more = [];
+    if (rest.length) {
+      const list = h('div', { class: 'mlist' }, rest.map(metricRow));
+      if (used.size) {
+        more.push(h('details', { class: 'more' }, h('summary', null, `其他數字（${rest.length} 項）`), h('div', { class: 'inner' }, list)));
+      } else {
+        parts.push(h('h2', null, '數字'), h('div', { class: 'more-group mlist-box' }, list));
+      }
     }
+    // 圖的替代：所有數字的表格
+    more.push(h('details', { class: 'more' }, h('summary', null, '用表格看所有數字'), h('div', { class: 'inner' },
+      h('table', { class: 'status' },
+        h('tr', null, h('th', null, '指標'), h('th', null, '日期'), h('th', null, '分析'), h('th', null, '數值')),
+        d.series.flatMap(s => s.points.map(pt => h('tr', null,
+          h('td', null, s.label_zh), h('td', { class: 'num' }, fmtDate(pt.unix)), h('td', null, pt.name), h('td', { class: 'num' }, fmtVal(s, pt.value)))))))));
+    parts.push(h('div', { class: 'more-group', style: 'margin-top:20px' }, more));
     body.replaceChildren(...parts);
   }
   return { el };
 }
 
-function statTile(s) {
+const fmtVal = (s, v) => (v * s.scale).toFixed(s.digits) + s.unit;
+
+// 跟上一次比：箭頭＝數字往上或往下；字與顏色＝這樣是好是壞（有的指標越低越好；只有範圍的看離基準近或遠）
+function deltaEl(s) {
   const pts = s.points;
+  if (pts.length < 2) return h('div', { class: 'delta muted' }, '只有 1 次，下次分析後看得到變化');
   const last = pts[pts.length - 1];
-  const fmt = v => (v * s.scale).toFixed(s.digits) + s.unit;
-  let delta = null;
-  if (pts.length >= 2) {
-    const dv = last.value - pts[pts.length - 2].value;
-    const shown = (Math.abs(dv) * s.scale).toFixed(s.digits);
-    const same = Number(shown) === 0;
-    // 箭頭＝數字往上或往下；字與顏色＝這樣是好是壞（有的指標越低越好；只有範圍的看離基準近或遠）
-    const word = same ? '持平' : { better: s.band && !s.band.better ? '更接近基準' : '進步', worse: s.band && !s.band.better ? '離基準更遠' : '退步', inside: '都在基準內' }[s.trend] || '有變化';
-    delta = h('div', { class: 'delta ' + (same ? '' : s.trend === 'better' ? 'good' : s.trend === 'worse' ? 'bad' : '') },
-      h('span', { 'aria-hidden': 'true' }, same ? '– ' : dv > 0 ? '▲ ' : '▼ '),
-      same ? word : `${dv > 0 ? '+' : '−'}${shown}${s.unit} ${word}`,
-      h('span', { class: 'muted' }, '（跟上一次比）'));
-  }
-  const table = h('details', { class: 'tview' }, h('summary', null, '看數字'),
-    h('table', null, h('tr', null, h('th', null, '日期'), h('th', null, '分析'), h('th', null, '數值')),
-      pts.map(p => h('tr', null, h('td', { class: 'num' }, fmtDate(p.unix)), h('td', null, p.name), h('td', { class: 'num' }, fmt(p.value))))));
-  return h('section', { class: 'tile' },
-    h('div', { class: 'label' }, s.label_zh),
-    h('div', { class: 'value' }, fmt(last.value)),
-    delta,
-    spark(s, fmt),
-    s.band ? h('div', { class: 'small muted' }, `基準 ${s.band.lo === s.band.hi ? fmt(s.band.lo) : fmt(s.band.lo) + '–' + fmt(s.band.hi)}`, s.band.better === 'lower' ? '，越低越好' : s.band.better === 'higher' ? '，越高越好' : '') : null,
-    table);
+  const dv = last.value - pts[pts.length - 2].value;
+  const shown = (Math.abs(dv) * s.scale).toFixed(s.digits);
+  const same = Number(shown) === 0;
+  const word = same ? '持平' : { better: s.band && !s.band.better ? '更接近基準' : '進步', worse: s.band && !s.band.better ? '離基準更遠' : '退步', inside: '都在基準內' }[s.trend] || '有變化';
+  return h('div', { class: 'delta ' + (same ? '' : s.trend === 'better' ? 'good' : s.trend === 'worse' ? 'bad' : '') },
+    h('span', { 'aria-hidden': 'true' }, same ? '– ' : dv > 0 ? '▲ ' : '▼ '),
+    same ? word : `${dv > 0 ? '+' : '−'}${shown}${s.unit} ${word}`,
+    h('span', { class: 'muted' }, '（跟上一次比）'));
+}
+
+function bandText(s) {
+  if (!s.band) return null;
+  const f = v => fmtVal(s, v);
+  return h('div', { class: 'small muted' }, `基準 ${s.band.lo === s.band.hi ? f(s.band.lo) : f(s.band.lo) + '–' + f(s.band.hi)}`,
+    s.band.better === 'lower' ? '，越低越好' : s.band.better === 'higher' ? '，越高越好' : '');
+}
+
+// 練習旁邊的數字：最近一次（大字）、跟上一次比、歷次變化、基準
+function metricBlock(s) {
+  const last = s.points[s.points.length - 1];
+  return h('div', { class: 'mblock' },
+    h('div', { class: 'small muted' }, s.label_zh),
+    h('div', { class: 'value num' }, fmtVal(s, last.value)),
+    deltaEl(s),
+    s.points.length > 1 ? spark(s, v => fmtVal(s, v), 260, 56) : scaleBar(s),
+    bandText(s));
+}
+
+// 只有一次分析：畫一條尺，淡色帶是基準範圍，短線是這次的數字（看得出離基準多遠）
+function scaleBar(s) {
+  const v = s.points[s.points.length - 1].value;
+  let lo = v, hi = v;
+  if (s.band) { lo = Math.min(lo, s.band.lo); hi = Math.max(hi, s.band.hi); }
+  const pad = (hi - lo) * 0.15 || Math.abs(v) * 0.5 || 1;
+  lo -= pad; hi += pad;
+  const W = 260, H = 22;
+  const x = u => (u - lo) / (hi - lo) * W;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'scalebar');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `${s.label_zh}：${fmtVal(s, v)}${s.band ? `；基準 ${fmtVal(s, s.band.lo)} 到 ${fmtVal(s, s.band.hi)}` : ''}`);
+  const add = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.append(e); return e; };
+  add('line', { x1: 0, x2: W, y1: H / 2, y2: H / 2, stroke: 'var(--rule)', 'stroke-width': 2 });
+  if (s.band) add('rect', { x: x(s.band.lo) - (s.band.lo === s.band.hi ? 1.5 : 0), y: 4, width: Math.max(3, x(s.band.hi) - x(s.band.lo)), height: H - 8, fill: SERIES_COLOR, 'fill-opacity': 0.22 });
+  add('rect', { x: x(v) - 2, y: 0, width: 4, height: H, fill: 'var(--ink)' });
+  return svg;
+}
+
+// 其他數字：一列一項（名稱、最近一次、變化、小圖），不排成等大的卡片
+function metricRow(s) {
+  const last = s.points[s.points.length - 1];
+  return h('div', { class: 'mrow' },
+    h('div', null, h('div', null, s.label_zh), bandText(s)),
+    h('div', { class: 'value num' }, fmtVal(s, last.value)),
+    deltaEl(s),
+    s.points.length > 1 ? spark(s, v => fmtVal(s, v), 200, 40) : scaleBar(s));
 }
 
 // 趨勢小圖：等距排歷次分析（日期在提示與表格裡），基準範圍是淡色帶；滑過或用方向鍵看每一次
-function spark(s, fmt) {
-  const W = 260, H = 70, P = 8;
+function spark(s, fmt, W = 260, H = 70) {
+  const P = 8;
   const pts = s.points;
   const vals = pts.map(p => p.value);
   let lo = Math.min(...vals), hi = Math.max(...vals);
@@ -1737,8 +1992,17 @@ class Replay {
     this.tEl = h('span', { class: 't num' }, clock(0));
     this.btn = h('button', { class: 'iconbtn', 'aria-label': '播放', onclick: () => this.toggle() });
     this.setBtn();
-    const speed = h('select', { class: 'speed', 'aria-label': '速度', onchange: e => { this.speed = Number(e.target.value); } },
-      [0.25, 0.5, 1].map(s => h('option', { value: s, selected: s === 1 ? true : null }, s + '×')));
+    // 速度：三個切換鈕（教學時常在慢速、正常之間切，下拉選單要多點一下）
+    this.speedBtns = [0.25, 0.5, 1].map(s => h('button', { class: 'seg', 'aria-pressed': s === 1 ? 'true' : 'false', onclick: () => this.setSpeed(s) }, s + '×'));
+    const speed = h('div', { class: 'speedseg', role: 'group', 'aria-label': '速度' }, this.speedBtns);
+    // 一格一格看：停在墊步落地、擊球那一瞬間
+    const stepBtn = (dir, label, key, path) => h('button', { class: 'stepbtn', 'aria-label': label, title: `${label}（${key}）`, onclick: () => this.step(dir),
+      svg: `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${path}" fill="currentColor"/></svg>` });
+    const prevF = stepBtn(-1, '上一格', ',', 'M2 1h2v12H2zM12 1L5 7l7 6z');
+    const nextF = stepBtn(1, '下一格', '.', 'M10 1h2v12h-2zM2 1l7 6-7 6z');
+    // 從某一項發現點進來時，上方列出那一項的每一球（見 setFocus）
+    this.focus = null;
+    this.focusEl = h('div', { class: 'focusbar', hidden: true });
     const marks = (a.reps || []).map(r => h('div', {
       class: 'mark ' + (r.outcome || 'none'),
       style: `left:${100 * (r.opp_hit_t - this.t0) / Math.max(1, this.t1 - this.t0)}%`,
@@ -1749,30 +2013,53 @@ class Replay {
     const mine = (a.hits || []).filter(x => this.me != null && String(x.track) === String(this.me) && x.t_us >= this.t0 && x.t_us <= this.t1)
       .map(x => h('div', { class: 'hit', style: `left:${100 * (x.t_us - this.t0) / span}%`, title: `${clock(x.t_us - this.t0)} 你擊球` }));
     this.tl.append(h('div', { class: 'track' }), ...marks, ...mine, this.headEl);
-    this.el = h('section', { class: 'replay' },
+    this.el = h('section', { class: 'replay', tabindex: '-1' },
+      this.focusEl,
       h('div', { class: 'views' },
         h('div', null, this.cam, h('p', { class: 'cap' }, '鏡頭視角（黃色是你）')),
         h('div', null, this.top, h('p', { class: 'cap row', style: 'justify-content:space-between' }, h('span', null, '俯視腳步（近端在下）'), this.zoomBtn))),
-      h('div', { class: 'controls' }, this.btn, this.tEl, this.tl, speed, ...this.toggles.els),
+      h('div', { class: 'controls' }, this.btn, prevF, nextF, this.tEl, this.tl, speed, ...this.toggles.els),
       h('div', { class: 'legend' },
         h('span', null, h('i', { style: 'background:' + COLORS.good }), '好球'),
         h('span', null, h('i', { style: 'background:' + COLORS.out }), '壞球'),
         h('span', null, h('i', { style: 'background:#a3afab' }), '沒有標註'),
         h('span', null, h('i', { class: 'tick', style: 'background:' + COLORS.me }), '你擊球'),
-        h('span', null, '長格是一次接球（對手出手的時刻），下面的短格是你出手')));
+        h('span', null, '長格是一次接球（對手出手的時刻），下面的短格是你出手'),
+        h('span', { class: 'keys' }, '鍵盤：', ...[['←', '→', '一秒'], [',', '.', '一格'], ['[', ']', '上一球／下一球'], ['空白鍵', null, '播放']]
+          .map(([a, b, what]) => h('span', { class: 'key' }, h('kbd', null, a), b ? h('kbd', null, b) : null, ' ', what)))));
     const seekFrom = e => {
       const r = this.tl.getBoundingClientRect();
       const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
       this.seek(this.t0 + f * (this.t1 - this.t0));
     };
+    // 按在接球記號附近（6 像素內）就對齊到那一球對手出手的時刻；拖曳時照指到的位置
+    const snapAt = e => {
+      const r = this.tl.getBoundingClientRect();
+      let best = null;
+      for (const rep of a.reps || []) {
+        const x = r.left + r.width * (rep.opp_hit_t - this.t0) / Math.max(1, this.t1 - this.t0);
+        const dx = Math.abs(x - e.clientX);
+        if (dx <= 6 && (!best || dx < best.dx)) best = { dx, t: rep.opp_hit_t };
+      }
+      return best ? best.t : null;
+    };
     let dragging = false;
-    this.tl.addEventListener('pointerdown', e => { dragging = true; this.tl.setPointerCapture(e.pointerId); seekFrom(e); });
+    this.tl.addEventListener('pointerdown', e => {
+      dragging = true;
+      this.tl.setPointerCapture(e.pointerId);
+      const s = snapAt(e);
+      if (s != null) this.seek(s); else seekFrom(e);
+    });
     this.tl.addEventListener('pointermove', e => { if (dragging) seekFrom(e); });
     this.tl.addEventListener('pointerup', () => { dragging = false; });
-    this.tl.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight') { this.seek(this.t + 1e6); e.preventDefault(); }
-      if (e.key === 'ArrowLeft') { this.seek(this.t - 1e6); e.preventDefault(); }
-      if (e.key === ' ') { this.toggle(); e.preventDefault(); }
+    // 鍵盤：重播區裡任何地方有焦點都能用（點畫面也會把焦點帶進來）
+    this.el.addEventListener('pointerdown', e => { if (e.target.tagName === 'CANVAS') this.el.focus({ preventScroll: true }); });
+    this.el.addEventListener('keydown', e => {
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const keys = { ArrowRight: () => this.seek(this.t + 1e6), ArrowLeft: () => this.seek(this.t - 1e6), '.': () => this.step(1), ',': () => this.step(-1), ']': () => this.jump(1), '[': () => this.jump(-1) };
+      if (e.key === ' ' && tag !== 'BUTTON') keys[' '] = () => this.toggle();
+      if (keys[e.key]) { keys[e.key](); e.preventDefault(); }
     });
     this.ro = new ResizeObserver(() => this.layout());
     this.ro.observe(this.el);
@@ -1818,6 +2105,71 @@ class Replay {
   }
 
   toggle() { if (this.playing) this.pause(); else this.play(); }
+
+  setSpeed(s) {
+    this.speed = s;
+    this.speedBtns.forEach(b => b.setAttribute('aria-pressed', b.textContent === s + '×' ? 'true' : 'false'));
+  }
+
+  /** 前後一格（停下來看）：以影片的每一幀為單位 */
+  step(dir) {
+    this.pause();
+    const ts = this.a.t_us;
+    let i = bsearch(ts, this.t);
+    if (ts[i] > this.t) i -= 1; // 目前這一格＝最後一個不晚於現在的
+    i = Math.max(0, i);
+    if (dir > 0) i = Math.min(ts.length - 1, i + 1);
+    else if (this.t <= ts[i] + 1) i = Math.max(0, i - 1);
+    this.seek(ts[i]);
+  }
+
+  /** 上一球／下一球：有在看某一項發現時，跳那一項的片段；不然跳接球記號 */
+  jump(dir) {
+    if (this.focus) {
+      const j = this.focus.idx + dir;
+      if (j >= 0 && j < this.focus.clips.length) this.gotoClip(j);
+      return;
+    }
+    const R = (this.a.reps || []).map(r => r.opp_hit_t).sort((x, y) => x - y);
+    const cur = this.t + 800000; // 跳過去時會停在出手前 0.8 秒
+    const r = dir > 0 ? R.find(x => x > cur + 100000) : R.filter(x => x < cur - 100000).pop();
+    if (r == null) return;
+    this.seek(r - 800000);
+    this.play();
+  }
+
+  setFocus(title, clips, idx) {
+    this.focus = title && clips && clips.length ? { title, clips, idx: Math.max(0, idx) } : null;
+    this.renderFocus();
+  }
+
+  gotoClip(i) {
+    this.focus.idx = i;
+    this.renderFocus();
+    this.seek(this.focus.clips[i].t_us - 800000);
+    this.play();
+  }
+
+  renderFocus() {
+    const F = this.focus;
+    // 重畫會換掉按鈕：原本焦點在這一列的，畫完放回同一個按鈕（用鍵盤的人不會掉出重播區）
+    const act = this.focusEl.contains(document.activeElement) ? document.activeElement.dataset.act : null;
+    this.focusEl.hidden = !F;
+    if (!F) { this.focusEl.replaceChildren(); if (act) this.el.focus({ preventScroll: true }); return; }
+    const c = F.clips[F.idx];
+    this.focusEl.replaceChildren(
+      h('span', { class: 'ftitle' }, F.title),
+      h('span', { class: 'num' }, `第 ${F.idx + 1}／${F.clips.length} 球　${c.clock}`, c.note_zh ? `（${c.note_zh}）` : ''),
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'linkbtn', 'data-act': 'prev', disabled: F.idx === 0 ? true : null, onclick: () => this.gotoClip(F.idx - 1) }, '‹ 上一球'),
+      h('button', { class: 'linkbtn', 'data-act': 'next', disabled: F.idx >= F.clips.length - 1 ? true : null, onclick: () => this.gotoClip(F.idx + 1) }, '下一球 ›'),
+      h('button', { class: 'linkbtn', 'data-act': 'close', 'aria-label': '不看這一項了', title: '不看這一項了', onclick: () => this.setFocus(null) }, '✕'));
+    if (act) {
+      const b = this.focusEl.querySelector(`[data-act="${act}"]`);
+      if (b && !b.disabled) b.focus({ preventScroll: true }); else this.el.focus({ preventScroll: true });
+    }
+  }
+
   play() {
     if (this.t >= this.t1) this.t = this.t0;
     this.playing = true;

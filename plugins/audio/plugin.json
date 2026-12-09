@@ -1,7 +1,7 @@
 {
   "protocol": 1,
   "id": "audio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title_zh": "擊球聲偵測",
   "description_zh": "從影片或 WAV 抽出聲音，偵測擊球聲的時間（約 1 ms 精度）。影片需要 ffmpeg；WAV 不需要。",
   "kind": "analysis",

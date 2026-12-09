@@ -28,8 +28,53 @@ struct Landing {
     t_us: i64,
     lead_right: bool,
     valgus_deg: f64,
-    knee_flex_deg: f64,
-    knee_over_toe_m: f64,
+    /// 量不到（髖、膝、踝有兩點疊在一起）時是 None；不能用 ∞ 代替，會被當成「落地太直」
+    knee_flex_deg: Option<f64>,
+    /// 沒看到腳尖時是 None
+    knee_over_toe_m: Option<f64>,
+}
+
+/// 落地後一小段時間裡，一幀看得到的關節（髖、膝、踝一定有；骨盆看不到時用髖代替）
+struct WindowSample {
+    hip: V3,
+    knee: V3,
+    ankle: V3,
+    pelvis: V3,
+    toe: Option<V3>,
+    heel: Option<V3>,
+}
+
+fn min_opt(a: Option<f64>, b: Option<f64>) -> Option<f64> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(x.min(y)),
+        (x, y) => x.or(y),
+    }
+}
+
+fn max_opt(a: Option<f64>, b: Option<f64>) -> Option<f64> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(x.max(y)),
+        (x, y) => x.or(y),
+    }
+}
+
+/// 一次落地：內扣取最大、屈膝角取最小（最直）、膝超過腳尖取最多。一幀都沒有就是 None。
+fn measure_window(samples: &[WindowSample], dir: [f64; 2]) -> Option<(f64, Option<f64>, Option<f64>)> {
+    let mut out: Option<(f64, Option<f64>, Option<f64>)> = None;
+    for s in samples {
+        let medial = [s.pelvis[0] - s.hip[0], s.pelvis[1] - s.hip[1]];
+        let v = match (s.toe, s.heel) {
+            (Some(tp), Some(hl)) => knee_track(s.hip, s.knee, s.ankle, [tp[0] - hl[0], tp[1] - hl[1]], medial).unwrap_or_else(|| valgus(s.hip, s.knee, s.ankle, dir, medial)),
+            _ => valgus(s.hip, s.knee, s.ankle, dir, medial),
+        };
+        let flex = angle_at(s.hip, s.knee, s.ankle).filter(|x| x.is_finite());
+        let kot = s.toe.map(|tp| (s.knee[0] - tp[0]) * dir[0] + (s.knee[1] - tp[1]) * dir[1]).filter(|x| x.is_finite());
+        let m = out.get_or_insert((v, None, None));
+        m.0 = m.0.max(v);
+        m.1 = min_opt(m.1, flex);
+        m.2 = max_opt(m.2, kot);
+    }
+    out.filter(|m| m.0.is_finite())
 }
 
 fn horiz_speed(tr: &Track3, times: &[i64], j: Joint) -> Vec<Option<f64>> {
@@ -126,26 +171,16 @@ fn run(job: &Job) -> Result<PluginResult, String> {
                 // 只看前場、中場的跨步（離網 3.2 m 內）：後場落地是另一種情境
                 if len > 0.35 && a1[2] < 0.18 && front && a1[1].abs() < 3.2 {
                     let dir = [step[0] / len, step[1] / len];
-                    let (mut vmax, mut flex_min, mut kot_max) = (f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
-                    for f in j..(j + win).min(n) {
-                        let (Some(h), Some(k), Some(a)) = (tr.joint(f, hip).seen().copied(), tr.joint(f, knee).seen().copied(), tr.joint(f, ank).seen().copied()) else { continue };
-                        let pel = tr.mid(f, Joint::LeftHip, Joint::RightHip).seen().copied().unwrap_or(h);
-                        let medial = [pel[0] - h[0], pel[1] - h[1]];
-                        let heel = if lead_right { Joint::RightHeel } else { Joint::LeftHeel };
-                        let v = match (tr.joint(f, toe).seen().copied(), tr.joint(f, heel).seen().copied()) {
-                            (Some(tp), Some(hl)) => knee_track(h, k, a, [tp[0] - hl[0], tp[1] - hl[1]], medial).unwrap_or_else(|| valgus(h, k, a, dir, medial)),
-                            _ => valgus(h, k, a, dir, medial),
-                        };
-                        vmax = vmax.max(v);
-                        if let Some(fl) = angle_at(h, k, a) {
-                            flex_min = flex_min.min(fl);
-                        }
-                        if let Some(tp) = tr.joint(f, toe).seen().copied() {
-                            kot_max = kot_max.max((k[0] - tp[0]) * dir[0] + (k[1] - tp[1]) * dir[1]);
-                        }
-                    }
-                    if vmax.is_finite() {
-                        landings.push(Landing { t_us: t[j], lead_right, valgus_deg: vmax, knee_flex_deg: flex_min, knee_over_toe_m: kot_max });
+                    let heel = if lead_right { Joint::RightHeel } else { Joint::LeftHeel };
+                    let samples: Vec<WindowSample> = (j..(j + win).min(n))
+                        .filter_map(|f| {
+                            let (Some(h), Some(k), Some(a)) = (tr.joint(f, hip).seen().copied(), tr.joint(f, knee).seen().copied(), tr.joint(f, ank).seen().copied()) else { return None };
+                            let pelvis = tr.mid(f, Joint::LeftHip, Joint::RightHip).seen().copied().unwrap_or(h);
+                            Some(WindowSample { hip: h, knee: k, ankle: a, pelvis, toe: tr.joint(f, toe).seen().copied(), heel: tr.joint(f, heel).seen().copied() })
+                        })
+                        .collect();
+                    if let Some((valgus_deg, knee_flex_deg, knee_over_toe_m)) = measure_window(&samples, dir) {
+                        landings.push(Landing { t_us: t[j], lead_right, valgus_deg, knee_flex_deg, knee_over_toe_m });
                     }
                 }
                 i = j + (0.3 * fps) as usize;
@@ -155,10 +190,35 @@ fn run(job: &Job) -> Result<PluginResult, String> {
         }
     }
     landings.sort_by_key(|l| l.t_us);
+    let findings = findings_of(&landings);
+    write_json(&job.out("findings.json"), &findings)?;
+    let detail: Vec<serde_json::Value> = landings
+        .iter()
+        .map(|l| serde_json::json!({ "t_us": l.t_us, "lead": if l.lead_right { "right" } else { "left" }, "valgus_deg": l.valgus_deg, "knee_flex_deg": l.knee_flex_deg, "knee_over_toe_m": l.knee_over_toe_m }))
+        .collect();
+    write_json(&job.out("landings.json"), &detail)?;
+    let flex: Vec<f64> = landings.iter().filter_map(|l| l.knee_flex_deg).collect();
+    let flex_mean = if flex.is_empty() { f64::NAN } else { flex.iter().sum::<f64>() / flex.len() as f64 };
+    let n_bad = landings.iter().filter(|l| l.valgus_deg > VALGUS_DEG).count();
+    let n_stiff = landings.iter().filter(|l| l.knee_flex_deg.is_some_and(|x| x > STIFF_DEG)).count();
+    let mut res = PluginResult::ok()
+        .message(format!("找到 {} 次跨步落地；膝內扣超過 {VALGUS_DEG:.0}° 的 {n_bad} 次、落地太直的 {n_stiff} 次", landings.len()))
+        .metric("landing.n_lunges", landings.len() as f64)
+        .metric("landing.valgus_events", n_bad as f64)
+        .metric("landing.valgus_max_deg", landings.iter().map(|l| l.valgus_deg).fold(f64::NEG_INFINITY, f64::max))
+        .metric("landing.knee_flex_deg_mean", flex_mean);
+    res.findings_file = Some("findings.json".into());
+    Ok(res)
+}
+
+/// 由每次落地的量測產生發現。量不到的值（None）不算進那一項的分母，也不會觸發那一項。
+fn findings_of(landings: &[Landing]) -> Vec<Finding> {
     let n_l = landings.len() as u32;
     let bad: Vec<&Landing> = landings.iter().filter(|l| l.valgus_deg > VALGUS_DEG).collect();
-    let stiff: Vec<&Landing> = landings.iter().filter(|l| l.knee_flex_deg > STIFF_DEG).collect();
-    let kot: Vec<&Landing> = landings.iter().filter(|l| l.knee_over_toe_m > KNEE_OVER_TOE_M).collect();
+    let n_flex = landings.iter().filter(|l| l.knee_flex_deg.is_some()).count() as u32;
+    let stiff: Vec<(&Landing, f64)> = landings.iter().filter_map(|l| l.knee_flex_deg.filter(|&x| x > STIFF_DEG).map(|x| (l, x))).collect();
+    let n_kot = landings.iter().filter(|l| l.knee_over_toe_m.is_some()).count() as u32;
+    let kot: Vec<(&Landing, f64)> = landings.iter().filter_map(|l| l.knee_over_toe_m.filter(|&x| x > KNEE_OVER_TOE_M).map(|x| (l, x))).collect();
     let mut findings = Vec::new();
     let side = |l: &Landing| if l.lead_right { "右腳" } else { "左腳" };
     if !bad.is_empty() {
@@ -192,15 +252,15 @@ fn run(job: &Job) -> Result<PluginResult, String> {
             kind: FindingKind::Risk,
             title_zh: "跨步落地時膝蓋太直（落地太硬）".into(),
             situation_zh: format!("跨步落地後 0.15 秒內（共 {n_l} 次跨步）"),
-            metrics: vec![MetricLine { label_zh: "落地屈膝角最大".into(), value_zh: format!("{:.0}°（{}/{n_l} 次超過 {STIFF_DEG:.0}°）", stiff.iter().map(|l| l.knee_flex_deg).fold(0.0, f64::max), stiff.len()), band_zh: Some("暫定".into()) }],
+            metrics: vec![MetricLine { label_zh: "落地屈膝角最大".into(), value_zh: format!("{:.0}°（{}/{n_flex} 次超過 {STIFF_DEG:.0}°）", stiff.iter().map(|s| s.1).fold(0.0, f64::max), stiff.len()), band_zh: Some("暫定".into()) }],
             coverage: None,
             coverage_label_zh: None,
             causes_zh: vec!["膝蓋打直落地，衝擊直接傳到關節".into()],
             cue: Some(Advice { text_zh: "「腳跟先著地，膝蓋順勢彎」".into(), risk: MisuseRisk::Low, safety: true }),
             practice: Some(Advice { text_zh: "弓步落地聽聲音：越安靜越好，10 次 × 3 組".into(), risk: MisuseRisk::Low, safety: true }),
             target_zh: Some(format!("落地屈膝角都小於 {STIFF_DEG:.0}°")),
-            clips: stiff.iter().take(4).map(|l| ClipRef { t_us: l.t_us, note_zh: Some(format!("{:.0}°", l.knee_flex_deg)) }).collect(),
-            evidence: Evidence { claim: Claim::RateAbove { k_bad: stiff.len() as u32, n_seen: n_l, p0: 0.0 }, n_unseen: 0, is_risk: true },
+            clips: stiff.iter().take(4).map(|(l, x)| ClipRef { t_us: l.t_us, note_zh: Some(format!("{x:.0}°")) }).collect(),
+            evidence: Evidence { claim: Claim::RateAbove { k_bad: stiff.len() as u32, n_seen: n_flex, p0: 0.0 }, n_unseen: n_l - n_flex, is_risk: true },
             decision: None,
             stage: Stage::Deep,
             producer: String::new(),
@@ -213,34 +273,57 @@ fn run(job: &Job) -> Result<PluginResult, String> {
             kind: FindingKind::BadHabit,
             title_zh: "跨步時膝蓋超過腳尖太多".into(),
             situation_zh: format!("跨步落地（共 {n_l} 次）"),
-            metrics: vec![MetricLine { label_zh: "膝蓋在腳尖前".into(), value_zh: format!("最多 {:.0} cm（{}/{n_l} 次超過 {:.0} cm）", kot.iter().map(|l| l.knee_over_toe_m).fold(0.0, f64::max) * 100.0, kot.len(), KNEE_OVER_TOE_M * 100.0), band_zh: Some("暫定".into()) }],
+            metrics: vec![MetricLine { label_zh: "膝蓋在腳尖前".into(), value_zh: format!("最多 {:.0} cm（{}/{n_kot} 次超過 {:.0} cm）", kot.iter().map(|k| k.1).fold(0.0, f64::max) * 100.0, kot.len(), KNEE_OVER_TOE_M * 100.0), band_zh: Some("暫定".into()) }],
             coverage: None,
             coverage_label_zh: None,
             causes_zh: vec!["跨步太短、重心太前，膝蓋負擔變大".into()],
             cue: Some(Advice { text_zh: "「跨大一點，小腿接近垂直地面」".into(), risk: MisuseRisk::Medium, safety: false }),
             practice: Some(Advice { text_zh: "地上貼膠帶標出跨步距離，弓步 10 次 × 3 組".into(), risk: MisuseRisk::Low, safety: false }),
             target_zh: Some(format!("膝蓋在腳尖前不超過 {:.0} cm", KNEE_OVER_TOE_M * 100.0)),
-            clips: kot.iter().take(4).map(|l| ClipRef { t_us: l.t_us, note_zh: Some(format!("{:.0} cm", l.knee_over_toe_m * 100.0)) }).collect(),
-            evidence: Evidence { claim: Claim::RateAbove { k_bad: kot.len() as u32, n_seen: n_l, p0: 0.2 }, n_unseen: 0, is_risk: false },
+            clips: kot.iter().take(4).map(|(l, x)| ClipRef { t_us: l.t_us, note_zh: Some(format!("{:.0} cm", x * 100.0)) }).collect(),
+            evidence: Evidence { claim: Claim::RateAbove { k_bad: kot.len() as u32, n_seen: n_kot, p0: 0.2 }, n_unseen: n_l - n_kot, is_risk: false },
             decision: None,
             stage: Stage::Deep,
             producer: String::new(),
             upstream_rank: 1,
         });
     }
-    write_json(&job.out("findings.json"), &findings)?;
-    let detail: Vec<serde_json::Value> = landings
-        .iter()
-        .map(|l| serde_json::json!({ "t_us": l.t_us, "lead": if l.lead_right { "right" } else { "left" }, "valgus_deg": l.valgus_deg, "knee_flex_deg": l.knee_flex_deg, "knee_over_toe_m": l.knee_over_toe_m }))
-        .collect();
-    write_json(&job.out("landings.json"), &detail)?;
-    let flex_mean = if landings.is_empty() { f64::NAN } else { landings.iter().map(|l| l.knee_flex_deg).sum::<f64>() / landings.len() as f64 };
-    let mut res = PluginResult::ok()
-        .message(format!("找到 {n_l} 次跨步落地；膝內扣超過 {VALGUS_DEG:.0}° 的 {} 次、落地太直的 {} 次", bad.len(), stiff.len()))
-        .metric("landing.n_lunges", n_l as f64)
-        .metric("landing.valgus_events", bad.len() as f64)
-        .metric("landing.valgus_max_deg", landings.iter().map(|l| l.valgus_deg).fold(f64::NEG_INFINITY, f64::max))
-        .metric("landing.knee_flex_deg_mean", flex_mean);
-    res.findings_file = Some("findings.json".into());
-    Ok(res)
+    findings
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample(hip: V3, knee: V3, ankle: V3) -> WindowSample {
+        WindowSample { hip, knee, ankle, pelvis: [hip[0] + 0.1, hip[1], hip[2]], toe: None, heel: None }
+    }
+
+    /// 髖跟膝疊在一起（3D 重建偶爾會這樣）：屈膝角量不到，不能被當成「落地太直」，結果也不能出現 inf。
+    #[test]
+    fn unmeasurable_knee_angle_is_not_a_stiff_landing() {
+        let degenerate = [sample([0.0, 0.0, 0.9], [0.0, 0.0, 0.9], [0.0, 0.0, 0.1])];
+        let (v, flex, kot) = measure_window(&degenerate, [0.0, 1.0]).expect("有關節就有一次落地");
+        assert!(v.is_finite());
+        assert_eq!(flex, None);
+        assert_eq!(kot, None, "沒看到腳尖就量不到膝超過腳尖");
+        let l = Landing { t_us: 1_000_000, lead_right: true, valgus_deg: v, knee_flex_deg: flex, knee_over_toe_m: kot };
+        let f = findings_of(&[l]);
+        assert!(f.iter().all(|f| f.id != "landing:stiff"), "{:?}", f.iter().map(|f| &f.id).collect::<Vec<_>>());
+        let json = serde_json::to_string(&f).unwrap();
+        assert!(!json.contains("inf") && !json.contains("NaN"), "{json}");
+    }
+
+    /// 對照：腿打直落地（屈膝角接近 180°）照樣要提醒；量不到的那次不算進分母。
+    #[test]
+    fn straight_leg_landing_is_still_flagged() {
+        let straight = [sample([0.0, 0.0, 0.9], [0.0, 0.01, 0.5], [0.0, 0.0, 0.1])];
+        let (v, flex, _) = measure_window(&straight, [0.0, 1.0]).unwrap();
+        assert!(flex.unwrap() > STIFF_DEG, "{flex:?}");
+        let a = Landing { t_us: 1_000_000, lead_right: true, valgus_deg: v, knee_flex_deg: flex, knee_over_toe_m: None };
+        let b = Landing { t_us: 2_000_000, lead_right: true, valgus_deg: v, knee_flex_deg: None, knee_over_toe_m: None };
+        let f = findings_of(&[a, b]);
+        let stiff = f.iter().find(|f| f.id == "landing:stiff").expect("要提醒落地太直");
+        assert!(stiff.metrics[0].value_zh.contains("1/1 次"), "{}", stiff.metrics[0].value_zh);
+    }
 }
