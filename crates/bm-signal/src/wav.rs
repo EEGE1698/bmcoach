@@ -39,6 +39,10 @@ pub fn parse(b: &[u8]) -> Result<Option<(Vec<f32>, u32)>, String> {
                 return Err("檔案不完整（fmt 區塊被截斷）".into());
             }
             let (mut format, channels, rate, bits) = (u16_at(body), u16_at(body + 2), u32_at(body + 4), u16_at(body + 14));
+            if rate == 0 {
+                // 後面算時間要除以取樣率：0 會變成無限大或 NaN，一路傳到擊球時間
+                return Err("取樣率是 0（檔案損毀）".into());
+            }
             if format == 0xFFFE {
                 // WAVE_FORMAT_EXTENSIBLE：真正的格式碼在子格式 GUID 的前 2 位元組（本體偏移 24）
                 if size < 40 || body + 26 > b.len() {
@@ -167,6 +171,14 @@ mod tests {
         let fl: Vec<u8> = [0.25f32, -0.75].iter().flat_map(|v| v.to_le_bytes()).collect();
         let b = wav_bytes(&fmt_body(0xFFFE, 1, 16000, 32, Some(3)), &fl, fl.len() as u32);
         assert!(close(&super::parse(&b).unwrap().unwrap().0, &[0.25, -0.75]));
+    }
+
+    /// 損毀的檔案把取樣率寫成 0：要說清楚是壞檔，不能回傳 0 讓後面除以 0。
+    #[test]
+    fn zero_sample_rate_is_refused() {
+        let b = wav_bytes(&fmt_body(1, 1, 0, 16, None), &[0, 0, 0, 0], 4);
+        let e = super::parse(&b).unwrap_err();
+        assert!(e.contains("取樣率"), "{e}");
     }
 
     #[test]

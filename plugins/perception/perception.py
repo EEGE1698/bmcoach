@@ -9,7 +9,14 @@
 - 模型：第一次使用時從 OpenCV Zoo（GitHub）下載，SHA-256 驗證後放進 <資料夾>/models
 - Python 套件：缺 numpy／opencv／onnxruntime 時，自動建立 <資料夾>/envs/perception 並安裝
 
-用法：perception.py --job job.json ｜ --warmup ｜ --selftest-court 圖片
+用法：
+  perception.py --job job.json                      主程式呼叫（外掛協定）
+  perception.py --video a.mp4 [--video b.mp4 …] --out 資料夾 [--device auto|cpu|cuda] [--skip-existing]
+                                                    單獨執行（Colab 或其他電腦）：每支影片輸出 <影片名>.perception.jsonl
+  perception.py --warmup ｜ --selftest-court 圖片
+
+單獨執行和外掛用的是同一段程式，輸出格式完全一樣；表頭多寫影片身分（檔名、大小、頭尾雜湊），
+回到本機匯入時用它把骨架配回原片（見 docs/PERCEPTION_CONTRACT.md「在其他裝置轉好的骨架」）。
 """
 import hashlib
 import json
@@ -20,6 +27,7 @@ import sys
 import time
 
 PLUGIN_ID = "perception"
+PLUGIN_VERSION = "0.2.1"  # 跟 plugin.json 的 version 一致（測試會檢查）
 REQUIREMENTS = ["numpy>=1.24", "opencv-python-headless>=4.8", "onnxruntime>=1.16"]
 MODELS = {
     "yolox_s.onnx": (
@@ -45,6 +53,56 @@ COURT_LINES = [
 ]
 
 
+# ── 影片身分：換裝置、換資料夾、改檔名都不變（只看內容） ─────────────
+# 演算法（Rust 端 bm_core::contract::video_id 必須一模一樣）：
+#   SHA-256( "bmcoach-video-id/1\n" + 檔案大小（十進位）+ "\n" + 前 1 MiB + 後 1 MiB )
+#   檔案不超過 2 MiB 時整個檔案只算一次。結果寫成 "ht1:<64 個十六進位字>"。
+VIDEO_ID_EDGE = 1 << 20
+
+
+def video_identity(path):
+    size = os.path.getsize(path)
+    h = hashlib.sha256()
+    h.update(b"bmcoach-video-id/1\n")
+    h.update(str(size).encode("ascii") + b"\n")
+    with open(path, "rb") as f:
+        if size <= 2 * VIDEO_ID_EDGE:
+            h.update(f.read())
+        else:
+            h.update(f.read(VIDEO_ID_EDGE))
+            f.seek(size - VIDEO_ID_EDGE)
+            h.update(f.read(VIDEO_ID_EDGE))
+    return {"name": os.path.basename(path), "size_bytes": size, "id": "ht1:" + h.hexdigest()}
+
+
+def read_header_and_end(path):
+    """回傳 (表頭, 最後一行是否是 end 記錄)。讀不到或格式不對回 (None, False)。"""
+    try:
+        with open(path, "rb") as f:
+            first = f.readline().decode("utf-8-sig").strip()
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - 4096))
+            tail = f.read().decode("utf-8", "replace").strip().splitlines()
+        header = json.loads(first)
+        if header.get("type") != "header":
+            return None, False
+        last = json.loads(tail[-1]) if tail else {}
+        return header, last.get("type") == "end"
+    except (OSError, ValueError):
+        return None, False
+
+
+def is_complete_output(jsonl_path, ident=None):
+    """已經轉好的骨架：有 end 記錄（沒被中斷），而且（給了影片身分時）是同一支影片轉的。"""
+    if not os.path.isfile(jsonl_path):
+        return False
+    header, ended = read_header_and_end(jsonl_path)
+    if not header or not ended:
+        return False
+    return ident is None or (header.get("video") or {}).get("id") == ident["id"]
+
+
 def home_dir():
     if os.environ.get("BMCOACH_HOME"):
         return os.environ["BMCOACH_HOME"]
@@ -58,10 +116,13 @@ class Reporter:
         self.last = 0.0
 
     def progress(self, frac, msg, force=False):
-        if not self.out_dir:
-            print(f"[{frac * 100:5.1f}%] {msg}", file=sys.stderr)
-            return
         now = time.time()
+        if not self.out_dir:
+            # 單獨執行：印在畫面上，一秒最多一行（不然每幀一行會洗版）
+            if force or now - self.last >= 1.0:
+                self.last = now
+                print(f"[{frac * 100:5.1f}%] {msg}", file=sys.stderr, flush=True)
+            return
         if not force and now - self.last < 0.5:
             return
         self.last = now
@@ -432,8 +493,69 @@ def vp_families(lines, w, h, tol_deg=2.5, cap=20):
     return out
 
 
+def subpixel_lines(img, dil, lines, iters=3):
+    """每條直線用它附近的亮線像素（以亮度加權）重新擬合，得到次像素精度。
+
+    霍夫線段的端點是整數像素，用端點擬合的線會偏 1 個像素上下；球場角在畫面外時（例：後方機位看不到
+    近端底線），外推會把這 1 個像素放大好幾倍。線條邊緣半亮的像素帶著次像素的位置資訊，所以用頂帽亮度
+    加權，不用二值遮罩。同一條白線常被找成兩條貼在一起的線（線的兩側邊緣各一條），先併成一組一起擬合；
+    靠近別組直線的像素（交叉點、遠端貼在一起的單打與雙打邊線）不用，免得被拉偏。
+    像素太少的線維持原樣。回傳跟 lines 一樣的格式、一樣的順序（同一組的線拿到同一條結果）。"""
+    import cv2
+    import numpy as np
+
+    if not lines:
+        return lines
+    h, w = img.shape[:2]
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    k = max(9, (min(h, w) // 50) | 1)
+    top = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (k, k))).astype(np.float64)
+    ys, xs = np.nonzero(dil)
+    wt = top[ys, xs]
+    keep = wt > 0
+    pts, wt = np.stack([xs[keep], ys[keep]], 1).astype(np.float64), wt[keep]
+    if len(pts) == 0:
+        return lines
+    band = max(3.0, 0.004 * min(h, w))
+    coef = [np.array(l[0], float) for l in lines]
+    mids = [np.array(l[3], float) for l in lines]
+    # 分組：方向差不到 2°、互相離中點不到兩倍帶寬＝同一條白線
+    group = list(range(len(lines)))
+    for i in range(len(lines)):
+        for j in range(i):
+            if group[j] != j:
+                continue
+            cosang = abs(coef[i][:2] @ coef[j][:2])
+            if cosang > math.cos(math.radians(2.0)) and abs(coef[j][:2] @ mids[i] + coef[j][2]) < 2 * band and abs(coef[i][:2] @ mids[j] + coef[i][2]) < 2 * band:
+                group[i] = j
+                break
+    reps = sorted(set(group))
+    cur = {g: coef[g] for g in reps}
+    for _ in range(iters):
+        L = np.array([cur[g] for g in reps])
+        dist = np.abs(pts @ L[:, :2].T + L[:, 2])
+        nxt = {}
+        for gi, g in enumerate(reps):
+            sel = dist[:, gi] < band
+            if len(reps) > 1:
+                sel &= np.delete(dist, gi, axis=1).min(axis=1) > band + 2.0
+            if sel.sum() < 40:
+                nxt[g] = cur[g]
+                continue
+            q, ww = pts[sel], wt[sel]
+            m = (q * ww[:, None]).sum(0) / ww.sum()
+            c = ((q - m) * ww[:, None]).T @ (q - m) / ww.sum()
+            d = np.linalg.eigh(c)[1][:, 1]
+            n = np.array([-d[1], d[0]])
+            if n @ cur[g][:2] < 0:
+                n = -n
+            nxt[g] = np.array([n[0], n[1], -(n @ m)])
+        cur = nxt
+    return [((float(cur[g][0]), float(cur[g][1]), float(cur[g][2])),) + tuple(l[1:]) for g, l in zip(group, lines)]
+
+
 def refine_with_lines(hm, lines, w, h, iters=4):
-    """用偵測到的直線（每條是幾百個霍夫點擬合出來的，次像素精度）把單應矩陣修準。
+    """用偵測到的直線（先用 subpixel_lines 修到次像素精度）把單應矩陣修準。
 
     每條球場線找畫面上最接近、方向一樣的直線，解「模型線上的點要落在那條直線上」的最小平方
     （以目前的深度加權，近似幾何距離），重複幾次。對得上的線不夠（少於 4 條或只有單一方向）就回傳 None。"""
@@ -568,7 +690,7 @@ def detect_court(img):
         return None
     hm = best[1]
     fine = court_samples(60)
-    refined = refine_with_lines(hm, lines, w, h)
+    refined = refine_with_lines(hm, subpixel_lines(img, dil, lines), w, h)
     line_fit = False
     if refined is not None and court_score(refined, dil, fine) >= court_score(hm, dil, fine) - 0.02:
         hm, line_fit = refined, True
@@ -610,8 +732,25 @@ def detect_court(img):
 # ── 人：偵測、追蹤、骨架 ───────────────────────────
 
 
+def pick_providers(device, available):
+    """device：auto（有 CUDA 就用，沒有用 CPU）、cpu、cuda（沒有 CUDA 就報錯，不默默改用 CPU）。"""
+    cuda = "CUDAExecutionProvider" in available
+    if device == "cpu" or (device == "auto" and not cuda):
+        return ["CPUExecutionProvider"]
+    if device in ("auto", "cuda") and cuda:
+        return ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    if device == "cuda":
+        raise RuntimeError("要求用 GPU（--device cuda），但 onnxruntime 沒有 CUDA：請安裝 onnxruntime-gpu，或改用 --device auto／cpu")
+    raise ValueError(f"不認得的運算裝置：{device}（可用 auto、cpu、cuda）")
+
+
+def device_from_env():
+    d = os.environ.get("BMCOACH_DEVICE", "auto").strip().lower()
+    return d if d in ("auto", "cpu", "cuda") else "auto"
+
+
 class Models:
-    def __init__(self, paths):
+    def __init__(self, paths, device="auto"):
         import onnxruntime as ort
 
         opts = ort.SessionOptions()
@@ -621,9 +760,11 @@ class Models:
         if n:
             opts.intra_op_num_threads = n
             opts.inter_op_num_threads = 1
-        prov = ["CPUExecutionProvider"]
+        prov = pick_providers(device, ort.get_available_providers())
         self.det = ort.InferenceSession(paths["yolox_s.onnx"], opts, providers=prov)
         self.pose = ort.InferenceSession(paths["blazepose.onnx"], opts, providers=prov)
+        # 實際用到的（CUDA 載入失敗時 onnxruntime 會退回 CPU；表頭照實寫）
+        self.device = "cuda" if self.det.get_providers()[0] == "CUDAExecutionProvider" else "cpu"
         self.det_in = self.det.get_inputs()[0].name
         self.pose_in = self.pose.get_inputs()[0]
         self._grids = None
@@ -903,12 +1044,13 @@ def threads_from_env():
         return None
 
 
-def detect_stride_from_env():
-    """找人模型隔幾幀跑一次（環境變數 BMCOACH_DETECT_STRIDE，預設 3；1＝每幀都跑）。"""
+def detect_stride_from_env(device="cpu"):
+    """找人模型隔幾幀跑一次（環境變數 BMCOACH_DETECT_STRIDE；沒設時 CPU 每 3 幀、GPU 每幀）。"""
+    default = 1 if device == "cuda" else 3
     try:
-        return max(1, int(os.environ.get("BMCOACH_DETECT_STRIDE", "3")))
+        return max(1, int(os.environ.get("BMCOACH_DETECT_STRIDE", str(default))))
     except ValueError:
-        return 3
+        return default
 
 
 def kp_anchor(kp):
@@ -929,11 +1071,15 @@ def pose_roi(anchor, score, w, h):
     return [rx0, ry0, min(float(w), x1 + px) - rx0, min(float(h), y1 + py) - ry0, score]
 
 
-def process_video(path, cam_id, out_dir, models, rep, frac0, frac1):
-    """一支影片 → cam<k>.perception.jsonl。邊讀邊寫（記憶體不隨影片長度成長）；
-    每幀先用追蹤器的原始片段編號，最後一行寫「片段 → 球員編號」的對照（匯入時套用）。"""
+def process_video(path, cam_id, out_dir, models, rep, frac0, frac1, out_name=None, runner="plugin"):
+    """一支影片 → cam<k>.perception.jsonl（單獨執行時是 out_name）。邊讀邊寫（記憶體不隨影片長度成長）；
+    每幀先用追蹤器的原始片段編號，最後一行寫「片段 → 球員編號」的對照（匯入時套用）。
+
+    runner：plugin＝主程式呼叫（表頭寫這台電腦上的完整路徑）；standalone＝單獨執行（表頭只寫檔名，
+    另一台裝置上的完整路徑沒有意義，回到本機靠影片身分配對）。"""
     import cv2
 
+    ident = video_identity(path)  # 先算：影片打不開也要知道是哪一支
     cap, fps, n, w, h, notes = open_video(path)
     # 球場：平均取樣幾幀，挑分數最高的
     court = None
@@ -943,7 +1089,8 @@ def process_video(path, cam_id, out_dir, models, rep, frac0, frac1):
         ok, img = cap.read()
         if not ok:
             continue
-        if k == 0 or not os.path.exists(os.path.join(out_dir, f"cam{cam_id + 1}_frame.jpg")):
+        # 手動點球場角用的畫面（只有主程式用得到；單獨執行不寫，免得雲端硬碟多一堆圖）
+        if runner == "plugin" and (k == 0 or not os.path.exists(os.path.join(out_dir, f"cam{cam_id + 1}_frame.jpg"))):
             cv2.imwrite(os.path.join(out_dir, f"cam{cam_id + 1}_frame.jpg"), img)
         r = detect_court(img)
         if r and (court is None or r[1] > court[1]):
@@ -961,7 +1108,8 @@ def process_video(path, cam_id, out_dir, models, rep, frac0, frac1):
     tracker = Tracker(to_court)
     shuttle = ShuttleFinder(max(w, h) / 1920.0)
     # 找人模型（最慢的一步）每 N 幀跑一次；中間幀用上一幀的骨架範圍繼續算骨架（骨架仍然逐幀）
-    detect_stride = detect_stride_from_env()
+    device = getattr(models, "device", "cpu")
+    detect_stride = detect_stride_from_env(device)
 
     def on_court(b):
         # 只留站在球場（含周圍 1.5 m）裡的人：排除觀眾、裁判
@@ -970,7 +1118,14 @@ def process_video(path, cam_id, out_dir, models, rep, frac0, frac1):
 
     carried = []
     stats = TrackStats()
-    out = os.path.join(out_dir, f"cam{cam_id + 1}.perception.jsonl")
+    out = os.path.join(out_dir, out_name or f"cam{cam_id + 1}.perception.jsonl")
+    shown = path if runner == "plugin" else os.path.basename(path)
+    video = {"path": shown, "width": w, "height": h, "fps": fps, "frames": n or None,
+             "name": ident["name"], "size_bytes": ident["size_bytes"], "id": ident["id"],
+             "duration_s": round(n / fps, 3) if n else None}
+    producer = {"name": "bmcoach-perception", "version": PLUGIN_VERSION, "runner": runner, "device": device,
+                "detector": "yolox_s", "pose": "blazepose", "detect_stride": detect_stride,
+                "models": {k: v[1] for k, v in MODELS.items()}}
     i = 0
     n_shuttle = 0
     last_t = None
@@ -979,8 +1134,8 @@ def process_video(path, cam_id, out_dir, models, rep, frac0, frac1):
     t_start = time.time()
     with open(out, "w", encoding="utf-8") as f:
         f.write(json.dumps({"type": "header", "schema": "bmcoach.perception/0.1", "camera_id": cam_id,
-                            "video": {"path": path, "width": w, "height": h, "fps": fps, "frames": n or None}, "skeleton": "blazepose33", "has_end_record": True,
-                            "producer": {"name": "bmcoach-perception", "detector": "yolox_s", "pose": "blazepose"}, "audio": path},
+                            "video": video, "skeleton": "blazepose33", "has_end_record": True,
+                            "producer": producer, "audio": shown},
                            ensure_ascii=False) + "\n")
         if court:
             f.write(json.dumps({"type": "court", "corners_px": [[round(x, 1), round(y, 1)] for x, y in court[0]], "conf": round(court[1], 3)}) + "\n")
@@ -1055,7 +1210,7 @@ def process_video(path, cam_id, out_dir, models, rep, frac0, frac1):
         notes.append(f"影片提早結束：標頭說有 {n} 幀，只讀到 {i} 幀（檔案可能沒錄完、下載不完整或尾端損毀），後面的部分沒有分析")
     n_people = len(set(mapping.values()))
     return out, {"frames": i, "people": n_people, "court": court is not None, "court_score": court[1] if court else 0.0,
-                 "shuttle": n_shuttle, "notes": notes}
+                 "shuttle": n_shuttle, "notes": notes, "device": device, "seconds": round(time.time() - t_start, 1)}
 
 
 # ── 進入點 ─────────────────────────────────
@@ -1075,7 +1230,7 @@ def run_job(job_path):
         py = ensure_env(rep)
         if py:
             # 換到專用環境重跑自己
-            return subprocess.call([py, "-I", os.path.abspath(__file__), "--job", job_path])
+            return subprocess.call([py, "-I", "-X", "utf8", os.path.abspath(__file__), "--job", job_path])
         proj = job.get("project_dir") or ""
 
         def resolve(p):
@@ -1095,7 +1250,7 @@ def run_job(job_path):
             import cv2
 
             cv2.setNumThreads(n)  # OpenCV 的解碼、縮放也守同一個上限
-        models = Models(paths)
+        models = Models(paths, device_from_env())
         outs, notes = [], []
         for k, v in enumerate(videos):
             o, info = process_video(v, k, out_dir, models, rep, k / len(videos), (k + 1) / len(videos))
@@ -1118,13 +1273,94 @@ def run_job(job_path):
         return 1
 
 
+def out_names(videos):
+    """每支影片的輸出檔名：<影片名（不含副檔名）>.perception.jsonl；同名的依序加 -2、-3。"""
+    names, used = [], set()
+    for v in videos:
+        stem = os.path.splitext(os.path.basename(v))[0] or "video"
+        name, k = f"{stem}.perception.jsonl", 2
+        while name in used:
+            name, k = f"{stem}-{k}.perception.jsonl", k + 1
+        used.add(name)
+        names.append(name)
+    return names
+
+
+def run_standalone(videos, out_dir, device="auto", skip_existing=False, models=None, rep=None):
+    """單獨執行（Colab、其他電腦）：每支影片各自一份骨架。一支失敗不影響其他支；回傳每支的摘要。"""
+    rep = rep or Reporter(None)
+    os.makedirs(out_dir, exist_ok=True)
+    names = out_names(videos)
+    todo, summaries = [], []
+    for v, name in zip(videos, names):
+        out = os.path.join(out_dir, name)
+        try:
+            ident = video_identity(v)
+        except OSError as e:
+            summaries.append({"video": os.path.basename(v), "out": None, "ok": False, "error": f"讀不到影片：{e}"})
+            continue
+        if skip_existing and is_complete_output(out, ident):
+            summaries.append({"video": ident["name"], "out": out, "ok": True, "skipped": True})
+            continue
+        todo.append((v, name))
+    if todo and models is None:
+        models = Models(ensure_models(rep), device)
+    for k, (v, name) in enumerate(todo):
+        try:
+            out, info = process_video(v, k, out_dir, models, rep, k / len(todo), (k + 1) / len(todo), out_name=name, runner="standalone")
+            summaries.append({"video": os.path.basename(v), "out": out, "ok": True, "skipped": False, **info})
+        except Exception as e:  # 一支壞掉照樣做下一支
+            summaries.append({"video": os.path.basename(v), "out": None, "ok": False, "error": f"{type(e).__name__}：{e}"})
+    return summaries
+
+
+def parse_standalone_args(argv):
+    videos, out, device, skip = [], None, "auto", False
+    k = 1
+    while k < len(argv):
+        a = argv[k]
+        if a in ("--video", "--out", "--device") and k + 1 >= len(argv):
+            raise ValueError(f"{a} 後面要接值")
+        if a == "--skip-existing":
+            skip = True
+            k += 1
+            continue
+        if a == "--video":
+            videos.append(argv[k + 1])
+        elif a == "--out":
+            out = argv[k + 1]
+        elif a == "--device":
+            device = argv[k + 1]
+        else:
+            raise ValueError(f"不認得的參數：{a}")
+        k += 2
+    if not videos or not out:
+        raise ValueError("要給 --video 影片（可以多支）和 --out 輸出資料夾")
+    if device not in ("auto", "cpu", "cuda"):
+        raise ValueError(f"--device 只能是 auto、cpu、cuda：{device}")
+    return videos, out, device, skip
+
+
 def main(argv):
+    if "--video" in argv:
+        try:
+            videos, out, device, skip = parse_standalone_args(argv)
+        except ValueError as e:
+            print(f"參數錯誤：{e}\n\n{__doc__}", file=sys.stderr)
+            return 2
+        if not deps_ok():
+            print("缺少套件：pip install numpy opencv-python-headless onnxruntime（有 GPU 用 onnxruntime-gpu）", file=sys.stderr)
+            return 2
+        res = run_standalone(videos, out, device, skip)
+        for r in res:
+            print(json.dumps({"summary": r}, ensure_ascii=False), flush=True)
+        return 0 if all(r["ok"] for r in res) else 1
     if "--warmup" in argv:
         rep = Reporter(None)
         try:
             py = ensure_env(rep)
             if py:
-                return subprocess.call([py, "-I", os.path.abspath(__file__), "--warmup"])
+                return subprocess.call([py, "-I", "-X", "utf8", os.path.abspath(__file__), "--warmup"])
             ensure_models(rep)
             return 0
         except Exception as e:

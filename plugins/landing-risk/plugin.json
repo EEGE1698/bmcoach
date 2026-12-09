@@ -1,7 +1,7 @@
 {
   "protocol": 1,
   "id": "landing-risk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title_zh": "落地與膝蓋風險",
   "description_zh": "跨步落地時膝蓋內扣、膝蓋打直硬落地、膝超過腳尖太多；風險類出現一次就提醒，並附護膝的提示與練習。",
   "kind": "analysis",

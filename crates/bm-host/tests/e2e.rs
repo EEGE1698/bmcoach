@@ -20,12 +20,15 @@ fn bin_dir() -> PathBuf {
     host().parent().unwrap().to_path_buf()
 }
 
+/// `cargo test` 不會建其他套件的執行檔，外掛要先 `cargo build --workspace`。
+/// 本機沒建就略過；CI（環境變數 CI）一律要建好，不能默默略過整批端到端測試。
 fn plugins_built() -> bool {
     let ok = ["synth", "import", "court", "audio", "hits", "footwork", "contrast", "court-anim"]
         .iter()
         .all(|p| bin_dir().join(format!("bm-plug-{p}{}", std::env::consts::EXE_SUFFIX)).is_file());
     if !ok {
-        eprintln!("略過：外掛執行檔還沒建（用 cargo test --workspace）");
+        assert!(std::env::var_os("CI").is_none(), "CI 上外掛執行檔不存在：先跑 cargo build --workspace 再測試");
+        eprintln!("略過：外掛執行檔還沒建（先 cargo build --workspace）");
     }
     ok
 }
@@ -124,7 +127,14 @@ fn cli_install_from_local_repo() {
     let repo = make_repo(&root.join("repo"));
     let (out, err, ok) = run(&["install", "--repo", repo.to_str().unwrap()], &home);
     assert!(ok, "{out}\n{err}");
-    for id in ["import@0.1.0", "court@0.1.0", "audio@0.1.0", "hits@0.1.0", "footwork@0.1.0", "future-x@0.0.1"] {
+    // 版本照各外掛的說明檔（外掛改版時測試不用跟著改）
+    let version = |id: &str| -> String {
+        let m: Value = serde_json::from_slice(&std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins").join(id).join("plugin.json")).unwrap()).unwrap();
+        m["version"].as_str().unwrap().to_string()
+    };
+    let mut ids: Vec<String> = ["import", "court", "audio", "hits", "footwork"].iter().map(|id| format!("{id}@{}", version(id))).collect();
+    ids.push("future-x@0.0.1".into());
+    for id in &ids {
         assert!(home.join("plugins").join(id).is_dir(), "{id} 沒裝：{out}");
     }
     assert!(!home.join("plugins").join("synth@0.1.0").exists(), "沒選的不該裝");
@@ -287,6 +297,9 @@ fn ui_server_demo_identity_and_security() {
 #[test]
 fn ui_survives_crashing_and_stuck_plugins() {
     use std::os::unix::fs::PermissionsExt;
+    if !plugins_built() {
+        return; // 最後要再跑一次示範分析
+    }
     let root = tmp("robust");
     allow_outside_writes(&root); // 這個測試的外掛要在工作資料夾外留記號（行程編號等）；寫入限制另有測試
     let pdir = root.join("extra-plugins");
@@ -355,7 +368,7 @@ fn ui_survives_crashing_and_stuck_plugins() {
     assert_eq!(d["job"]["state"], "cancelled", "{}", d["job"]);
     let pid = std::fs::read_to_string(&pidfile).unwrap().trim().to_string();
     std::thread::sleep(Duration::from_millis(300));
-    assert!(!Path::new(&format!("/proc/{pid}")).exists() || std::fs::read_to_string(format!("/proc/{pid}/stat")).map(|s| s.contains(") Z ")).unwrap_or(true), "卡住的外掛行程應該被結束");
+    assert!(!pid_alive(&pid), "卡住的外掛行程應該被結束");
     // 之後還能正常分析別的專案
     let r2 = json(port, "POST", "/api/demo", &srv.token, Some("{}"));
     let d2 = wait_job(&srv, r2["id"].as_str().unwrap());
@@ -520,6 +533,54 @@ fn upload_limits_and_project_creation_safety() {
     assert_eq!(before, after, "建失敗不能留下專案資料夾");
 }
 
+/// 從介面建專案時，骨架配不回原片（2 支影片、1 份骨架）要在保留專案資料夾之前就擋下：
+/// 回 400、專案區不能多出空資料夾（我們不刪東西，留下來就一直在）。
+/// 「哪個是你」的編號亂填（文字、小數、負數）要回 400，不能被當成「不指定」默默清掉原本的設定。
+#[test]
+fn ui_refusals_leave_nothing_behind() {
+    if !plugins_built() {
+        return;
+    }
+    let root = tmp("refuse");
+    let home = root.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let srv = start_server(&home);
+    let (p, t) = (srv.port, srv.token.as_str());
+    let videos = root.join("videos");
+    std::fs::create_dir_all(&videos).unwrap();
+    let (va, vb) = (videos.join("a.mp4"), videos.join("b.mp4"));
+    std::fs::write(&va, vec![1u8; 3000]).unwrap();
+    std::fs::write(&vb, vec![2u8; 3000]).unwrap();
+    let id = bm_core::contract::video_id(&va).unwrap();
+    let header = format!(
+        r#"{{"type":"header","schema":"bmcoach.perception/0.1","camera_id":0,"video":{{"path":"a.mp4","width":1280,"height":720,"fps":30,"name":"a.mp4","size_bytes":3000,"id":"{id}"}},"skeleton":"blazepose33","audio":"a.mp4","has_end_record":true}}"#
+    );
+    let sk = root.join("colab").join("a.perception.jsonl");
+    std::fs::create_dir_all(sk.parent().unwrap()).unwrap();
+    std::fs::write(&sk, format!("{header}\n{}\n{}\n", r#"{"type":"frame","t_us":0,"persons":[{"track":5,"bbox":[600,400,80,200]}]}"#, r#"{"type":"end","frames":1}"#)).unwrap();
+    let count = || std::fs::read_dir(home.join("projects")).map(|r| r.count()).unwrap_or(0);
+    let before = count();
+    let src = |x: &Path| serde_json::json!({ "path": x.to_string_lossy() });
+    let body = serde_json::json!({ "sources": [src(&va), src(&vb), src(&sk)], "run": false }).to_string();
+    let (code, b) = http(p, "POST", "/api/projects", Some(t), Some(&body));
+    assert_eq!(code, 400, "{}", String::from_utf8_lossy(&b));
+    assert!(String::from_utf8_lossy(&b).contains("骨架"), "{}", String::from_utf8_lossy(&b));
+    assert_eq!(count(), before, "配不起來被擋下，不能留下空的專案資料夾");
+    // 同一批檔案配得起來（只丟有骨架的那支影片）就建得成，表示上面是被配對擋下的
+    let body = serde_json::json!({ "sources": [src(&va), src(&sk)], "run": false }).to_string();
+    let r = json(p, "POST", "/api/projects", t, Some(&body));
+    let pid = r["id"].as_str().expect("配得起來要建得成").to_string();
+    assert_eq!(count(), before + 1);
+    for bad_me in [r#""abc""#, "1.5", "-1"] {
+        let body = format!(r#"{{"me":{bad_me},"left_handed":false}}"#);
+        let (code, b) = http(p, "POST", &format!("/api/projects/{pid}/identity"), Some(t), Some(&body));
+        assert_eq!(code, 400, "{bad_me}：{}", String::from_utf8_lossy(&b));
+    }
+    let bad_new = serde_json::json!({ "sources": [src(&va), src(&sk)], "run": false, "me": "1號" }).to_string();
+    assert_eq!(http(p, "POST", "/api/projects", Some(t), Some(&bad_new)).0, 400);
+    assert_eq!(count(), before + 1, "編號不對被擋下，也不能留下資料夾");
+}
+
 // ── 假外掛（shell 腳本）：測取消與壞掉的外掛 ──────────────────────────────
 
 /// 把一個 shell 腳本外掛寫進 `pdir/<id>/`，用 `BMCOACH_PLUGIN_PATH` 帶給主程式。
@@ -554,8 +615,18 @@ fn run_with_plugins(args: &[&str], home: &Path, pdir: &Path) -> (String, String,
 
 /// 行程還活著（殭屍不算）。
 #[cfg(unix)]
+/// 行程還在跑（殭屍行程 Z 算已結束）。用 ps 而不是 /proc：macOS 沒有 /proc。
+#[cfg(unix)]
 fn pid_alive(pid: &str) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat")).map(|s| !s.contains(") Z ")).unwrap_or(false)
+    Command::new("ps")
+        .args(["-o", "stat=", "-p", pid])
+        .output()
+        .map(|o| {
+            let s = String::from_utf8_lossy(&o.stdout);
+            let s = s.trim();
+            o.status.success() && !s.is_empty() && !s.starts_with('Z')
+        })
+        .unwrap_or(false)
 }
 
 /// 測試失敗時也要把卡住的假行程收掉，不能留在機器上跑。
@@ -1302,4 +1373,27 @@ fn settings_cannot_change_while_the_project_is_being_analyzed() {
     json(srv.port, "POST", &format!("/api/projects/{id}/identity"), &srv.token, Some(r#"{"me":2,"left_handed":false}"#));
     let d = wait_job(&srv, &id);
     assert_eq!(d["job"]["state"], "done", "{}", d["job"]);
+}
+
+/// 進步頁：每項練習帶著它要看的數字，而且那些數字排在最前面（以前照字母排，練習的數字常被收進「其他」）。
+#[test]
+fn progress_puts_the_practiced_metrics_first() {
+    if !plugins_built() {
+        return;
+    }
+    let root = tmp("progress-order");
+    let home = root.join("home");
+    let srv = start_server(&home);
+    let r = json(srv.port, "POST", "/api/demo", &srv.token, Some("{}"));
+    let id = r["id"].as_str().unwrap().to_string();
+    let d = wait_job(&srv, &id);
+    assert_eq!(d["job"]["state"], "done", "{}", d["job"]);
+    let p = json(srv.port, "GET", "/api/progress", &srv.token, None);
+    let practice = p["practice"].as_array().unwrap();
+    let linked: Vec<&str> = practice.iter().filter_map(|x| x["metric"].as_str()).collect();
+    assert!(!linked.is_empty(), "示範的練習至少有一項對得到數字：{p}");
+    let keys: Vec<&str> = p["series"].as_array().unwrap().iter().map(|s| s["key"].as_str().unwrap()).collect();
+    for (i, k) in linked.iter().enumerate() {
+        assert!(keys.iter().position(|x| x == k).is_some_and(|pos| pos <= i), "練習的數字 {k} 要排在前面：{keys:?}");
+    }
 }
