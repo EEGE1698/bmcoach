@@ -27,7 +27,7 @@ import sys
 import time
 
 PLUGIN_ID = "perception"
-PLUGIN_VERSION = "0.2.0"  # 跟 plugin.json 的 version 一致（測試會檢查）
+PLUGIN_VERSION = "0.2.1"  # 跟 plugin.json 的 version 一致（測試會檢查）
 REQUIREMENTS = ["numpy>=1.24", "opencv-python-headless>=4.8", "onnxruntime>=1.16"]
 MODELS = {
     "yolox_s.onnx": (

@@ -1,7 +1,7 @@
 {
   "protocol": 1,
   "id": "import",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "title_zh": "匯入感知資料",
   "description_zh": "把感知合約 JSONL 或 Good-Badminton 輸出轉成系統內部格式（骨架二進位檔、球場角點、球、標註）。",
   "kind": "analysis",
