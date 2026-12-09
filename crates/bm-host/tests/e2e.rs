@@ -533,6 +533,54 @@ fn upload_limits_and_project_creation_safety() {
     assert_eq!(before, after, "建失敗不能留下專案資料夾");
 }
 
+/// 從介面建專案時，骨架配不回原片（2 支影片、1 份骨架）要在保留專案資料夾之前就擋下：
+/// 回 400、專案區不能多出空資料夾（我們不刪東西，留下來就一直在）。
+/// 「哪個是你」的編號亂填（文字、小數、負數）要回 400，不能被當成「不指定」默默清掉原本的設定。
+#[test]
+fn ui_refusals_leave_nothing_behind() {
+    if !plugins_built() {
+        return;
+    }
+    let root = tmp("refuse");
+    let home = root.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let srv = start_server(&home);
+    let (p, t) = (srv.port, srv.token.as_str());
+    let videos = root.join("videos");
+    std::fs::create_dir_all(&videos).unwrap();
+    let (va, vb) = (videos.join("a.mp4"), videos.join("b.mp4"));
+    std::fs::write(&va, vec![1u8; 3000]).unwrap();
+    std::fs::write(&vb, vec![2u8; 3000]).unwrap();
+    let id = bm_core::contract::video_id(&va).unwrap();
+    let header = format!(
+        r#"{{"type":"header","schema":"bmcoach.perception/0.1","camera_id":0,"video":{{"path":"a.mp4","width":1280,"height":720,"fps":30,"name":"a.mp4","size_bytes":3000,"id":"{id}"}},"skeleton":"blazepose33","audio":"a.mp4","has_end_record":true}}"#
+    );
+    let sk = root.join("colab").join("a.perception.jsonl");
+    std::fs::create_dir_all(sk.parent().unwrap()).unwrap();
+    std::fs::write(&sk, format!("{header}\n{}\n{}\n", r#"{"type":"frame","t_us":0,"persons":[{"track":5,"bbox":[600,400,80,200]}]}"#, r#"{"type":"end","frames":1}"#)).unwrap();
+    let count = || std::fs::read_dir(home.join("projects")).map(|r| r.count()).unwrap_or(0);
+    let before = count();
+    let src = |x: &Path| serde_json::json!({ "path": x.to_string_lossy() });
+    let body = serde_json::json!({ "sources": [src(&va), src(&vb), src(&sk)], "run": false }).to_string();
+    let (code, b) = http(p, "POST", "/api/projects", Some(t), Some(&body));
+    assert_eq!(code, 400, "{}", String::from_utf8_lossy(&b));
+    assert!(String::from_utf8_lossy(&b).contains("骨架"), "{}", String::from_utf8_lossy(&b));
+    assert_eq!(count(), before, "配不起來被擋下，不能留下空的專案資料夾");
+    // 同一批檔案配得起來（只丟有骨架的那支影片）就建得成，表示上面是被配對擋下的
+    let body = serde_json::json!({ "sources": [src(&va), src(&sk)], "run": false }).to_string();
+    let r = json(p, "POST", "/api/projects", t, Some(&body));
+    let pid = r["id"].as_str().expect("配得起來要建得成").to_string();
+    assert_eq!(count(), before + 1);
+    for bad_me in [r#""abc""#, "1.5", "-1"] {
+        let body = format!(r#"{{"me":{bad_me},"left_handed":false}}"#);
+        let (code, b) = http(p, "POST", &format!("/api/projects/{pid}/identity"), Some(t), Some(&body));
+        assert_eq!(code, 400, "{bad_me}：{}", String::from_utf8_lossy(&b));
+    }
+    let bad_new = serde_json::json!({ "sources": [src(&va), src(&sk)], "run": false, "me": "1號" }).to_string();
+    assert_eq!(http(p, "POST", "/api/projects", Some(t), Some(&bad_new)).0, 400);
+    assert_eq!(count(), before + 1, "編號不對被擋下，也不能留下資料夾");
+}
+
 // ── 假外掛（shell 腳本）：測取消與壞掉的外掛 ──────────────────────────────
 
 /// 把一個 shell 腳本外掛寫進 `pdir/<id>/`，用 `BMCOACH_PLUGIN_PATH` 帶給主程式。

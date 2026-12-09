@@ -321,7 +321,7 @@ fn api(app: &Arc<App>, req: &mut Request, stream: &mut TcpStream, path: &str) ->
         ("POST", ["projects", id, "identity"]) => {
             let v = body_json(stream, req)?;
             let dir = project_dir(app, id)?;
-            let me = v["me"].as_u64().map(|x| x as u32);
+            let me = me_of(&v)?;
             let hand = if v["left_handed"].as_bool().unwrap_or(false) { Handedness::Left } else { Handedness::Right };
             projectops::set_identity(&dir, me, hand).map_err(busy_or(500))?;
             let job = app.jobs.submit_after_change(id).map_err(|e| (409, e))?;
@@ -600,6 +600,15 @@ fn slug(name: &str) -> String {
     }
 }
 
+/// 「哪個是你」的編號：沒給或 null＝不指定；給了就要是 0 以上的整數
+/// （以前 "abc"、1.5、-1 都會被當成「不指定」，默默清掉原本的設定）。
+fn me_of(v: &Value) -> Result<Option<u32>, (u16, String)> {
+    match &v["me"] {
+        Value::Null => Ok(None),
+        x => x.as_u64().and_then(|n| u32::try_from(n).ok()).map(Some).ok_or_else(|| bad(format!("「哪個是你」的編號要是 0 以上的整數，收到 {x}"))),
+    }
+}
+
 fn new_project_dir(app: &App, name: &str) -> Result<String, String> {
     let base = format!("{}-{}", stamp(unix_now()), slug(name));
     for i in 0..100 {
@@ -647,12 +656,14 @@ fn create_project(app: &App, v: &Value) -> ApiResult {
         let first = Path::new(sources[0].path.as_str()).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         format!("分析 {first}")
     });
-    let me = v["me"].as_u64().map(|x| x as u32);
+    let me = me_of(v)?;
     let hand = if v["left_handed"].as_bool().unwrap_or(false) { Handedness::Left } else { Handedness::Right };
+    // 檢查（含骨架配回原片）全部過了，才在專案區保留資料夾：失敗時不會留下空資料夾
+    let prepared = projectops::prepare(sources).map_err(bad)?;
     let id = new_project_dir(app, &name).map_err(|e| (500, e))?;
     let dir = app.home.projects().join(&id);
-    // 「哪個是你」清單（tracks.json）由 projectops::create 寫，命令列建的專案也有
-    projectops::create(&dir, sources, me, hand, Some(name)).map_err(bad)?;
+    // 「哪個是你」清單（tracks.json）由 projectops 寫，命令列建的專案也有
+    projectops::create_prepared(&dir, prepared, me, hand, Some(name)).map_err(bad)?;
     let job = if v["run"].as_bool().unwrap_or(true) { Some(app.jobs.submit(&id, JobKind::Analyze, false).map_err(|e| (409, e))?) } else { None };
     Ok(Response::json(&json!({ "id": id, "job": job })))
 }

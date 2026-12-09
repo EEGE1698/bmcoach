@@ -337,6 +337,32 @@ def test_contract_accepted_by_rust_import():
     assert "球員 2 人" in msg, msg
 
 
+def test_rust_import_has_no_warning_on_a_complete_output():
+    # 完整轉完的骨架（最後一行是 {"type":"end",...}）交給 Rust 匯入外掛：不能被說成「疑似不完整」、不能有「不認得的類型」
+    exe = os.path.join(HERE, "..", "..", "target", "debug", "bm-plug-import" + (".exe" if os.name == "nt" else ""))
+    if not os.path.exists(exe):
+        print("（略過：匯入外掛還沒編譯）")
+        return
+    d = tempfile.mkdtemp(prefix="bm-perc-end-")
+    path, cam = _clip(d, "clip")
+    out, info = P.process_video(path, 0, d, FakeModels(*cam), P.Reporter(None), 0.0, 1.0)
+    recs = [json.loads(l) for l in open(out, encoding="utf-8")]
+    assert recs[0]["has_end_record"] is True and recs[-1]["type"] == "end"
+    job_dir = os.path.join(d, "job")
+    os.makedirs(os.path.join(job_dir, "out"))
+    job = {"protocol": 1, "plugin": "import", "project_dir": d, "out_dir": os.path.join(job_dir, "out"),
+           "inputs": {"perception_contract": {"kind": "perception_contract", "file": out, "quality": 1.0, "coverage": 1.0, "n": 1, "producer": "perception"}},
+           "params": None}
+    jp = os.path.join(job_dir, "job.json")
+    with open(jp, "w", encoding="utf-8") as f:
+        json.dump(job, f)
+    r = subprocess.run([exe, "--job", jp], capture_output=True, timeout=120)
+    res = json.load(open(os.path.join(job_dir, "out", "result.json"), encoding="utf-8"))
+    assert res["status"] == "ok", (res, r.stderr.decode("utf-8", "replace"))
+    msg = "｜".join(res.get("messages_zh", []))
+    assert "不完整" not in msg and "不認得" not in msg, msg
+
+
 def test_video_identity_matches_rust():
     # 跟 crates/bm-core/src/contract.rs 的 video_id_tests 用同一組資料、同一個答案：兩邊算法一模一樣
     d = tempfile.mkdtemp(prefix="bm-perc-id-")

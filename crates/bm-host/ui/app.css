@@ -166,6 +166,8 @@ h3 { font-size: 16px; margin: 0; font-weight: 700; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 18px 0; max-width: 520px; }
 .field > span { font-weight: 600; }
 .field input[type=text] { padding: 9px 12px; border: 1.5px solid var(--rule); border-radius: var(--radius-s); background: var(--paper); }
+.field input[aria-invalid=true] { border-color: var(--out); }
+.field-err { color: var(--out); font-size: 13px; margin: -10px 0 0; min-height: 1em; }
 .notice { border-left: 4px solid var(--shuttle-deep); background: #fffbe8; padding: 10px 14px; border-radius: 0 var(--radius-s) var(--radius-s) 0; margin: 12px 0; color: var(--ink); }
 
 /* ── 專案頁 ── */

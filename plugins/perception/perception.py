@@ -493,8 +493,69 @@ def vp_families(lines, w, h, tol_deg=2.5, cap=20):
     return out
 
 
+def subpixel_lines(img, dil, lines, iters=3):
+    """每條直線用它附近的亮線像素（以亮度加權）重新擬合，得到次像素精度。
+
+    霍夫線段的端點是整數像素，用端點擬合的線會偏 1 個像素上下；球場角在畫面外時（例：後方機位看不到
+    近端底線），外推會把這 1 個像素放大好幾倍。線條邊緣半亮的像素帶著次像素的位置資訊，所以用頂帽亮度
+    加權，不用二值遮罩。同一條白線常被找成兩條貼在一起的線（線的兩側邊緣各一條），先併成一組一起擬合；
+    靠近別組直線的像素（交叉點、遠端貼在一起的單打與雙打邊線）不用，免得被拉偏。
+    像素太少的線維持原樣。回傳跟 lines 一樣的格式、一樣的順序（同一組的線拿到同一條結果）。"""
+    import cv2
+    import numpy as np
+
+    if not lines:
+        return lines
+    h, w = img.shape[:2]
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    k = max(9, (min(h, w) // 50) | 1)
+    top = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (k, k))).astype(np.float64)
+    ys, xs = np.nonzero(dil)
+    wt = top[ys, xs]
+    keep = wt > 0
+    pts, wt = np.stack([xs[keep], ys[keep]], 1).astype(np.float64), wt[keep]
+    if len(pts) == 0:
+        return lines
+    band = max(3.0, 0.004 * min(h, w))
+    coef = [np.array(l[0], float) for l in lines]
+    mids = [np.array(l[3], float) for l in lines]
+    # 分組：方向差不到 2°、互相離中點不到兩倍帶寬＝同一條白線
+    group = list(range(len(lines)))
+    for i in range(len(lines)):
+        for j in range(i):
+            if group[j] != j:
+                continue
+            cosang = abs(coef[i][:2] @ coef[j][:2])
+            if cosang > math.cos(math.radians(2.0)) and abs(coef[j][:2] @ mids[i] + coef[j][2]) < 2 * band and abs(coef[i][:2] @ mids[j] + coef[i][2]) < 2 * band:
+                group[i] = j
+                break
+    reps = sorted(set(group))
+    cur = {g: coef[g] for g in reps}
+    for _ in range(iters):
+        L = np.array([cur[g] for g in reps])
+        dist = np.abs(pts @ L[:, :2].T + L[:, 2])
+        nxt = {}
+        for gi, g in enumerate(reps):
+            sel = dist[:, gi] < band
+            if len(reps) > 1:
+                sel &= np.delete(dist, gi, axis=1).min(axis=1) > band + 2.0
+            if sel.sum() < 40:
+                nxt[g] = cur[g]
+                continue
+            q, ww = pts[sel], wt[sel]
+            m = (q * ww[:, None]).sum(0) / ww.sum()
+            c = ((q - m) * ww[:, None]).T @ (q - m) / ww.sum()
+            d = np.linalg.eigh(c)[1][:, 1]
+            n = np.array([-d[1], d[0]])
+            if n @ cur[g][:2] < 0:
+                n = -n
+            nxt[g] = np.array([n[0], n[1], -(n @ m)])
+        cur = nxt
+    return [((float(cur[g][0]), float(cur[g][1]), float(cur[g][2])),) + tuple(l[1:]) for g, l in zip(group, lines)]
+
+
 def refine_with_lines(hm, lines, w, h, iters=4):
-    """用偵測到的直線（每條是幾百個霍夫點擬合出來的，次像素精度）把單應矩陣修準。
+    """用偵測到的直線（先用 subpixel_lines 修到次像素精度）把單應矩陣修準。
 
     每條球場線找畫面上最接近、方向一樣的直線，解「模型線上的點要落在那條直線上」的最小平方
     （以目前的深度加權，近似幾何距離），重複幾次。對得上的線不夠（少於 4 條或只有單一方向）就回傳 None。"""
@@ -629,7 +690,7 @@ def detect_court(img):
         return None
     hm = best[1]
     fine = court_samples(60)
-    refined = refine_with_lines(hm, lines, w, h)
+    refined = refine_with_lines(hm, subpixel_lines(img, dil, lines), w, h)
     line_fit = False
     if refined is not None and court_score(refined, dil, fine) >= court_score(hm, dil, fine) - 0.02:
         hm, line_fit = refined, True

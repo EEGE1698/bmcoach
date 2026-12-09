@@ -235,7 +235,7 @@ fn parse_contract(path: &Path) -> Result<Collected, String> {
         let pk: Peek = serde_json::from_str(line).map_err(|e| format!("{} 第 {no} 行格式錯誤：{e}", path.display()))?;
         match pk.kind.as_str() {
             "frame" => times.push(pk.t_us.ok_or_else(|| format!("{} 第 {no} 行：frame 缺少 t_us", path.display()))?),
-            "header" | "court" | "label" | "tracks" => {
+            "header" | "court" | "label" | "tracks" | "end" => {
                 match serde_json::from_str::<Record>(line).map_err(|e| format!("{} 第 {no} 行格式錯誤：{e}{}", path.display(), format_hint(&pk.kind)))? {
                     // 一個檔案只該有一支機位。第二個表頭內容不同，多半是把兩支機位的檔案併在一起：
                     // 照舊只認第一個表頭的話，兩支機位的畫面會混成一支（時間戳重複被「合併」），而且完全沒有提示。
@@ -684,6 +684,25 @@ mod tests {
         std::fs::write(&g, text.replacen("\"skeleton\":\"coco17\"", "\"skeleton\":\"coco17\",\"audio\":{\"path\":\"x.wav\"}", 1)).unwrap();
         let e = parse_contract(&g).err().unwrap();
         assert!(e.contains("路徑字串"), "{e}");
+    }
+
+    /// 影片轉骨架（本機外掛、Colab 單獨執行都一樣）寫完會在最後加一行 `{"type":"end",...}`，
+    /// 表頭寫 has_end_record: true。完整的檔案不能被說成「不完整」，也不能有「不認得的類型」。
+    #[test]
+    fn complete_file_with_end_record_has_no_warnings() {
+        let d = tmp("endrec");
+        let times: Vec<i64> = (0..30).map(|i| i * 33_333).collect();
+        let f = d.join("cam1.perception.jsonl");
+        contract(&f, SCHEMA, &times, &[(1, 2)], None, 30.0);
+        let text = std::fs::read_to_string(&f).unwrap().replacen("\"skeleton\":\"coco17\"", "\"skeleton\":\"coco17\",\"has_end_record\":true", 1);
+        std::fs::write(&f, format!("{text}{{\"type\":\"end\",\"frames\":30,\"expected\":30}}\n")).unwrap();
+        let c = parse_contract(&f).unwrap();
+        assert_eq!(c.store.n_frames(), 30);
+        let notes = c.notes.join("｜");
+        assert!(!notes.contains("不完整") && !notes.contains("不認得"), "完整的檔案不該有警告：{notes}");
+        // 對照：同一個檔案少了結尾那一行，就要提醒
+        std::fs::write(&f, &text).unwrap();
+        assert!(parse_contract(&f).unwrap().notes.join("｜").contains("少了最後的結尾"));
     }
 
     #[test]

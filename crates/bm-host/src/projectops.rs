@@ -34,14 +34,24 @@ fn header_audio(perception: &Path) -> Option<std::path::PathBuf> {
     p.is_file().then_some(p)
 }
 
+/// 檢查過、整理好的來源（還沒碰磁碟）。只能由 [`prepare`] 產生，所以拿到它就表示檢查都過了。
+pub struct Prepared(Vec<SourceRef>);
+
 pub fn create(dir: &Path, sources: Vec<SourceRef>, me: Option<u32>, hand: Handedness, name: Option<String>) -> Result<(), String> {
     if dir.join(PROJECT_FILE).exists() {
         return Err(format!("{} 已經是專案了；要重新分析請用 `bmcoach run`", dir.display()));
     }
+    let prepared = prepare(sources)?;
+    create_prepared(dir, prepared, me, hand, name)
+}
+
+/// 建專案前的所有檢查：來源存在、內容跟種類對得上、骨架配回原片、補上表頭記的聲音。
+/// 不建任何資料夾，失敗時什麼都不留（建了才發現不對，會留下半個專案，而且我們不刪東西）。
+/// 介面要先在專案資料夾區保留一個名字，所以先呼叫這個，過了才保留、才寫。
+pub fn prepare(sources: Vec<SourceRef>) -> Result<Prepared, String> {
     if sources.is_empty() {
         return Err("至少要提供一個來源（感知資料、Good-Badminton 輸出、聲音或影片）".into());
     }
-    // 先把每個來源都檢查完，才建資料夾（建了才發現不對，會留下半個專案，而且我們不刪東西）
     let mut abs_sources = Vec::new();
     for s in sources {
         let p = Path::new(&s.path);
@@ -61,8 +71,16 @@ pub fn create(dir: &Path, sources: Vec<SourceRef>, me: Option<u32>, hand: Handed
             }
         }
     }
+    Ok(Prepared(abs_sources))
+}
+
+/// 用檢查過的來源建專案（資料夾不存在就建；介面會先保留一個空的）。
+pub fn create_prepared(dir: &Path, prepared: Prepared, me: Option<u32>, hand: Handedness, name: Option<String>) -> Result<(), String> {
+    if dir.join(PROJECT_FILE).exists() {
+        return Err(format!("{} 已經是專案了；要重新分析請用 `bmcoach run`", dir.display()));
+    }
     std::fs::create_dir_all(dir).map_err(|e| format!("無法建立 {}：{e}", dir.display()))?;
-    let mut pf = ProjectFile::new(abs_sources, me, hand);
+    let mut pf = ProjectFile::new(prepared.0, me, hand);
     pf.name = name;
     write_json_safe(&dir.join(PROJECT_FILE), &pf)?;
     // 「哪個是你」的清單：命令列與介面建的專案都要有（以前只有介面建的才有）

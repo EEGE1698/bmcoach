@@ -994,17 +994,29 @@ function identityModal(d, after) {
   const tracks = Array.isArray(d.tracks) ? d.tracks : [];
   let me = d.project ? d.project.me : null;
   const lefty = h('input', { type: 'checkbox', checked: d.project && d.project.handedness === 'left' ? true : null });
-  const numInput = h('input', { type: 'text', inputmode: 'numeric', value: me != null ? String(me) : '', placeholder: '例如 1' });
+  const numInput = h('input', { type: 'text', inputmode: 'numeric', value: me != null ? String(me) : '', placeholder: '例如 1', 'aria-describedby': 'me-err' });
+  const numErr = h('p', { class: 'field-err', id: 'me-err', role: 'alert' });
+  numInput.addEventListener('input', () => { numErr.textContent = ''; numInput.removeAttribute('aria-invalid'); });
   const body = tracks.length
     ? h('div', { class: 'choice' }, tracks.map(t => h('label', null, h('input', { type: 'radio', name: 'me2', checked: t.id === me ? true : null, onchange: () => { me = t.id; } }), h('span', null, t.label_zh))))
-    : h('label', { class: 'field' }, h('span', null, '骨架資料裡你的編號'), numInput);
+    : h('div', null, h('label', { class: 'field' }, h('span', null, '骨架資料裡你的編號'), numInput), numErr);
   const bg = h('div', { class: 'modal-bg', onclick: e => { if (e.target === bg) bg.remove(); } },
     h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': '我是哪一個' },
       h('header', null, h('h3', null, '我是哪一個'), h('button', { class: 'btn quiet', onclick: () => bg.remove() }, '關閉')),
       h('div', { class: 'content' }, body, h('label', { class: 'row', style: 'margin:16px 0' }, lefty, h('span', null, '我是左手持拍'))),
       h('footer', null, h('span', { class: 'small muted' }, '改完會重新分析；姿態等前段結果會沿用，不必重算。'), h('span', { class: 'spacer' }),
         h('button', { class: 'btn primary', onclick: async () => {
-          if (!tracks.length) me = numInput.value.trim() === '' ? null : Number(numInput.value);
+          if (!tracks.length) {
+            // 只收 0 以上的整數；空白＝不指定。「1號」「abc」以前會變成 NaN，送出去被當成「不指定」，默默清掉原本的設定
+            const raw = numInput.value.trim();
+            if (raw !== '' && !/^\d+$/.test(raw)) {
+              numErr.textContent = '編號要是數字（例如 1）；不想指定就留空';
+              numInput.setAttribute('aria-invalid', 'true');
+              numInput.focus();
+              return;
+            }
+            me = raw === '' ? null : Number(raw);
+          }
           try {
             await api(`projects/${encodeURIComponent(d.id)}/identity`, { method: 'POST', body: { me, left_handed: lefty.checked } });
             bg.remove();
@@ -1134,7 +1146,13 @@ function courtModal(d, after) {
   // 圖片也要帶通行碼（放在標頭，不放網址），所以用 fetch 取回再顯示
   fetch(`/api/projects/${encodeURIComponent(d.id)}/frame`, { headers: { 'X-BM-Token': TOKEN } })
     .then(r => r.ok ? r.blob() : Promise.reject(new Error('讀不到畫面')))
-    .then(b => { img.src = URL.createObjectURL(b); })
+    .then(b => {
+      // 圖片解完就放掉暫存網址（反覆開關這個視窗不會一直累積記憶體）
+      const u = URL.createObjectURL(b);
+      img.addEventListener('load', () => URL.revokeObjectURL(u), { once: true });
+      img.addEventListener('error', () => URL.revokeObjectURL(u), { once: true });
+      img.src = u;
+    })
     .catch(() => { hint.textContent = '讀不到畫面（只有從影片分析的專案才有）'; });
   save.onclick = async () => {
     try {
