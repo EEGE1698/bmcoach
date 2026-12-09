@@ -181,6 +181,29 @@ pub fn set_identity(dir: &Path, me: Option<u32>, hand: Handedness) -> Result<(),
     Ok(())
 }
 
+/// 改顯示名稱（只改介面上的名字；資料夾不動）。
+pub fn set_name(dir: &Path, name: &str) -> Result<(), String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("名稱不能是空的".into());
+    }
+    if name.chars().count() > 80 {
+        return Err("名稱太長（最多 80 個字）".into());
+    }
+    ensure_not_running(dir)?;
+    let mut pf = load(dir)?;
+    pf.name = Some(name.to_string());
+    write_json_safe(&dir.join(PROJECT_FILE), &pf)
+}
+
+/// 封存或取消封存：只是從首頁清單收起來，什麼都不刪。
+pub fn set_archived(dir: &Path, archived: bool) -> Result<(), String> {
+    ensure_not_running(dir)?;
+    let mut pf = load(dir)?;
+    pf.archived = archived;
+    write_json_safe(&dir.join(PROJECT_FILE), &pf)
+}
+
 /// 每次分析的起點：只有使用者提供的來源與身分。
 ///
 /// 同一種來源有多個時（例如多支機位的影片），寫一份清單檔，數量記在 `n`；
@@ -426,6 +449,28 @@ mod tests {
 
     fn src(kind: &str, p: &Path) -> SourceRef {
         SourceRef { kind: kind.into(), path: p.to_string_lossy().into_owned(), note_zh: None }
+    }
+
+    /// 改名只改顯示名稱、封存只是收起來：資料夾、來源、結果都不動。
+    #[test]
+    fn rename_and_archive_only_touch_the_project_file() {
+        let d = tmp("rename");
+        let v = fake_video(&d.join("videos"), "a.mp4", 1);
+        let proj = d.join("p");
+        create(&proj, vec![src(kinds::VIDEO, &v)], None, Handedness::Right, Some("舊名".into())).unwrap();
+        let sources_before = load(&proj).unwrap().sources;
+        set_name(&proj, "  週六雙打  ").unwrap();
+        assert_eq!(load(&proj).unwrap().name.as_deref(), Some("週六雙打"));
+        assert!(set_name(&proj, "   ").is_err(), "空白名稱不收");
+        assert!(set_name(&proj, &"長".repeat(81)).is_err());
+        set_archived(&proj, true).unwrap();
+        let pf = load(&proj).unwrap();
+        assert!(pf.archived);
+        assert_eq!(pf.sources, sources_before);
+        assert!(v.is_file() && proj.is_dir());
+        set_archived(&proj, false).unwrap();
+        let text = std::fs::read_to_string(proj.join(PROJECT_FILE)).unwrap();
+        assert!(!text.contains("archived"), "沒封存就不寫這個欄位（舊版讀得懂）：{text}");
     }
 
     /// 骨架跟原片一起丟進來、順序跟影片相反：照影片身分配對，照影片的順序排機位，使用者的檔案不動。

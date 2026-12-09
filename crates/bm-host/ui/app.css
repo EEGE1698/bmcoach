@@ -166,7 +166,9 @@ h3 { font-size: 16px; margin: 0; font-weight: 700; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 18px 0; max-width: 520px; }
 .field > span { font-weight: 600; }
 .field input[type=text] { padding: 9px 12px; border: 1.5px solid var(--rule); border-radius: var(--radius-s); background: var(--paper); }
+.field input[type=number] { padding: 9px 12px; border: 1.5px solid var(--rule); border-radius: var(--radius-s); background: var(--paper); max-width: 12em; }
 .field input[aria-invalid=true] { border-color: var(--out); }
+.copybox { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; line-height: 1.6; padding: 10px; border: 1.5px solid var(--rule); border-radius: var(--radius-s); resize: vertical; }
 .field-err { color: var(--out); font-size: 13px; margin: -10px 0 0; min-height: 1em; }
 .notice { border-left: 4px solid var(--shuttle-deep); background: #fffbe8; padding: 10px 14px; border-radius: 0 var(--radius-s) var(--radius-s) 0; margin: 12px 0; color: var(--ink); }
 
@@ -197,6 +199,11 @@ h3 { font-size: 16px; margin: 0; font-weight: 700; }
 .hero .kv { display: grid; grid-template-columns: 4.5em 1fr; gap: 6px 10px; font-size: 15px; }
 .hero .kv dt { opacity: 0.7; }
 .hero .kv dd { margin: 0; }
+.hero .gap { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 12px 0 4px; font-size: 16px; max-width: 46em; }
+.hero .gap dt { color: var(--shuttle); font-weight: 600; }
+.hero .gap dd { margin: 0; }
+.updating { opacity: 0.55; transition: opacity 0.2s; }
+.updating-note { font-size: 14px; color: var(--ink-2); border-left: 3px solid var(--shuttle-deep); padding: 4px 10px; margin: 8px 0 12px; }
 .hero .covtext { font-size: 15px; margin-top: 6px; }
 .hero .side { display: flex; flex-direction: column; gap: 10px; }
 .hero-empty { background: var(--paper); border: 1px dashed var(--rule); border-radius: var(--radius-l); padding: 26px; color: var(--ink-2); }
@@ -253,8 +260,22 @@ h3 { font-size: 16px; margin: 0; font-weight: 700; }
 .timeline .head { position: absolute; top: 2px; width: 2px; height: 30px; background: var(--shuttle); margin-left: -1px; }
 .iconbtn { all: unset; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--shuttle); color: var(--ink); flex: none; }
 .iconbtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.speed { background: transparent; color: var(--court-line); border: 1px solid rgba(255,255,255,0.35); border-radius: var(--radius-s); padding: 3px 6px; }
-.speed option { color: var(--ink); }
+.speedseg { display: inline-flex; flex: none; border: 1px solid rgba(255,255,255,0.35); border-radius: var(--radius-s); overflow: hidden; }
+.speedseg .seg { all: unset; cursor: pointer; padding: 4px 8px; font-family: var(--num); font-size: 13px; color: var(--court-line); }
+.speedseg .seg + .seg { border-left: 1px solid rgba(255,255,255,0.35); }
+.speedseg .seg[aria-pressed=true] { background: var(--court-line); color: var(--court-deep); font-weight: 700; }
+.speedseg .seg:focus-visible, .stepbtn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.stepbtn { all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--court-line); border: 1px solid rgba(255,255,255,0.35); }
+.replay:focus { outline: none; }
+.replay:focus-visible { outline: 2px solid var(--shuttle); outline-offset: 2px; }
+.focusbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; padding: 8px 12px; border: 1px solid rgba(255,255,255,0.28); border-radius: var(--radius-s); font-size: 14px; }
+.focusbar[hidden] { display: none; }
+.focusbar .ftitle { font-weight: 700; }
+.focusbar .spacer { flex: 1; }
+.focusbar .linkbtn { color: var(--court-line); }
+.focusbar .linkbtn[disabled] { opacity: 0.4; cursor: default; text-decoration: none; }
+.legend .keys { flex-basis: 100%; opacity: 0.85; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.legend kbd { font-family: var(--num); font-size: 12px; line-height: 1.4; border: 1px solid rgba(255,255,255,0.45); border-radius: var(--radius-xs); padding: 0 5px; margin-right: 3px; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; opacity: 0.85; margin-top: 8px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 
@@ -275,6 +296,7 @@ table.status { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.status td { padding: 7px 8px; border-top: 1px solid var(--rule); vertical-align: top; }
 table.status td:first-child { white-space: nowrap; font-weight: 600; }
 table.status td.st { white-space: nowrap; }
+table.status td.num:not(:first-child) { text-align: right; white-space: nowrap; }
 .st-ran { color: var(--good); }
 .st-failed { color: var(--out); }
 .st-blocked, .st-planned, .st-skipped { color: var(--ink-3); }
@@ -313,6 +335,9 @@ table.status td.st { white-space: nowrap; }
   .dropcourt, .dropcourt.compact { grid-template-columns: 1fr; padding: 22px 18px; }
   .court-wrap { display: none; } /* 手機沒有拖放，球場圖只佔位置 */
   .replay .views { grid-template-columns: 1fr; }
+  /* 窄螢幕：時間軸自己一行，按鈕與勾選往下換行，不撐出畫面 */
+  .controls { flex-wrap: wrap; row-gap: 8px; }
+  .controls .timeline { order: 10; flex: 1 1 100%; }
   .finding > button.head { grid-template-columns: 1fr auto; }
   .finding > button.head .tier { grid-column: 1 / 3; }
   .finding .body { padding: 0 18px 18px; }
@@ -412,7 +437,7 @@ table.status th { text-align: left; font-weight: 600; color: var(--ink-2); paddi
 @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
 
 /* 重點卡：口訣、怎麼練在外面；其他收在「為什麼這麼說」 */
-.hero .practice { margin: 10px 0 0; line-height: 1.6; max-width: 46em; }
+.hero .practice { margin: 10px 0 0; padding-left: 0; line-height: 1.6; max-width: 46em; }
 .hero .practice b { color: var(--shuttle); font-weight: 600; }
 .hero-more { margin-top: 14px; }
 .hero-more > summary { cursor: pointer; font-size: 14px; opacity: 0.85; }
@@ -428,6 +453,8 @@ h2.quiet-h { font-size: 15px; font-weight: 600; opacity: 0.7; margin-top: 36px; 
 /* 文字樣式的小按鈕（深色底上） */
 .linkbtn { background: none; border: none; padding: 0; font: inherit; font-size: 13px; color: var(--court-line); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; opacity: 0.9; }
 .linkbtn:hover { opacity: 1; }
+/* 白底上的文字按鈕（.linkbtn 預設是給深色重播區用的淺色字） */
+.linkbtn.ink { color: var(--court); font-size: 14px; }
 
 /* 細節鏡頭：播放列一行；顯示選項與按鈕另一行，不擠在一起 */
 .cmp-options { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-top: 8px; }

@@ -581,6 +581,51 @@ fn ui_refusals_leave_nothing_behind() {
     assert_eq!(count(), before + 1, "編號不對被擋下，也不能留下資料夾");
 }
 
+/// 介面上的改名、封存、執行設定：只改設定檔，範圍不對的值整個不存。
+#[test]
+fn ui_rename_archive_and_settings() {
+    if !plugins_built() {
+        return;
+    }
+    let root = tmp("manage");
+    let home = root.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let srv = start_server(&home);
+    let (p, t) = (srv.port, srv.token.as_str());
+    let wav = root.join("tone.wav");
+    let mut b = Vec::new();
+    for x in [b"RIFF".to_vec(), 40u32.to_le_bytes().to_vec(), b"WAVEfmt ".to_vec(), 16u32.to_le_bytes().to_vec(), 1u16.to_le_bytes().to_vec(), 1u16.to_le_bytes().to_vec(), 8000u32.to_le_bytes().to_vec(), 16000u32.to_le_bytes().to_vec(), 2u16.to_le_bytes().to_vec(), 16u16.to_le_bytes().to_vec(), b"data".to_vec(), 4u32.to_le_bytes().to_vec(), vec![0, 0, 0, 0]] {
+        b.extend(x);
+    }
+    std::fs::write(&wav, b).unwrap();
+    let body = serde_json::json!({ "sources": [{ "path": wav.to_string_lossy() }], "run": false, "name": "舊名" }).to_string();
+    let pid = json(p, "POST", "/api/projects", t, Some(&body))["id"].as_str().unwrap().to_string();
+    let listed = |pid: &str| -> Value {
+        let st = json(p, "GET", "/api/state", t, None);
+        st["projects"].as_array().unwrap().iter().find(|x| x["id"] == pid).cloned().unwrap()
+    };
+    json(p, "POST", &format!("/api/projects/{pid}/name"), t, Some(r#"{"name":"  週六雙打  "}"#));
+    assert_eq!(listed(&pid)["name"], "週六雙打");
+    assert_eq!(http(p, "POST", &format!("/api/projects/{pid}/name"), Some(t), Some(r#"{"name":"   "}"#)).0, 400);
+    assert_eq!(listed(&pid)["archived"], false);
+    json(p, "POST", &format!("/api/projects/{pid}/archive"), t, Some(r#"{"archived":true}"#));
+    assert_eq!(listed(&pid)["archived"], true, "封存只是標記，清單裡還在、介面自己收起來");
+    assert!(wav.is_file() && home.join("projects").join(&pid).is_dir());
+    json(p, "POST", &format!("/api/projects/{pid}/archive"), t, Some(r#"{"archived":false}"#));
+    assert_eq!(listed(&pid)["archived"], false);
+    // 執行設定：合理的存下來；不合理的回 400，而且整筆不存
+    let st = json(p, "POST", "/api/settings", t, Some(r#"{"reserve_cores":0,"stall_timeout_min":45,"upload_limit_mb":100,"background_priority":false}"#));
+    assert_eq!(st["settings"]["reserve_cores"], 0);
+    assert_eq!(st["settings"]["stall_timeout_min"], 45);
+    assert_eq!(st["settings"]["upload_limit_mb"], 100);
+    assert_eq!(st["settings"]["background_priority"], false);
+    for bad in [r#"{"reserve_cores":99999}"#, r#"{"stall_timeout_min":-1}"#, r#"{"upload_limit_mb":0}"#, r#"{"background_priority":"yes"}"#, r#"{"stall_timeout_min":30,"upload_limit_mb":"many"}"#] {
+        assert_eq!(http(p, "POST", "/api/settings", Some(t), Some(bad)).0, 400, "{bad}");
+    }
+    let saved: Value = serde_json::from_str(&std::fs::read_to_string(home.join("settings.json")).unwrap()).unwrap();
+    assert_eq!(saved["stall_timeout_min"], 45, "不合理的那一筆不能存進去一半：{saved}");
+}
+
 // ── 假外掛（shell 腳本）：測取消與壞掉的外掛 ──────────────────────────────
 
 /// 把一個 shell 腳本外掛寫進 `pdir/<id>/`，用 `BMCOACH_PLUGIN_PATH` 帶給主程式。

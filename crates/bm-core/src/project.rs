@@ -56,6 +56,9 @@ pub struct ProjectFile {
     /// 這次要跑的分析（外掛編號）；沒設＝全部。需要的前置步驟會自動帶入
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selected: Option<Vec<String>>,
+    /// 封存：首頁清單先收起來（檔案、結果都還在，隨時可以取消封存）
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub archived: bool,
 }
 
 impl ProjectFile {
@@ -72,6 +75,7 @@ impl ProjectFile {
             template: None,
             manual_court_off: false,
             selected: None,
+            archived: false,
         }
     }
 }
