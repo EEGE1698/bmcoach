@@ -355,7 +355,7 @@ fn ui_survives_crashing_and_stuck_plugins() {
     assert_eq!(d["job"]["state"], "cancelled", "{}", d["job"]);
     let pid = std::fs::read_to_string(&pidfile).unwrap().trim().to_string();
     std::thread::sleep(Duration::from_millis(300));
-    assert!(!Path::new(&format!("/proc/{pid}")).exists() || std::fs::read_to_string(format!("/proc/{pid}/stat")).map(|s| s.contains(") Z ")).unwrap_or(true), "卡住的外掛行程應該被結束");
+    assert!(!pid_alive(&pid), "卡住的外掛行程應該被結束");
     // 之後還能正常分析別的專案
     let r2 = json(port, "POST", "/api/demo", &srv.token, Some("{}"));
     let d2 = wait_job(&srv, r2["id"].as_str().unwrap());
@@ -555,7 +555,12 @@ fn run_with_plugins(args: &[&str], home: &Path, pdir: &Path) -> (String, String,
 /// 行程還活著（殭屍不算）。
 #[cfg(unix)]
 fn pid_alive(pid: &str) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat")).map(|s| !s.contains(") Z ")).unwrap_or(false)
+    // 不用 /proc（macOS 沒有）：ps 找不到行程會回傳失敗；狀態以 Z 開頭是殭屍
+    Command::new("ps")
+        .args(["-o", "stat=", "-p", pid])
+        .output()
+        .map(|o| o.status.success() && !String::from_utf8_lossy(&o.stdout).trim().starts_with('Z'))
+        .unwrap_or(false)
 }
 
 /// 測試失敗時也要把卡住的假行程收掉，不能留在機器上跑。

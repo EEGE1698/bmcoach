@@ -40,6 +40,9 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install ffmpeg -y --no-progress
 
+      - name: 建外掛執行檔（端到端測試要用；沒建的話那些測試會被略過）
+        run: cargo build --workspace
+
       - name: Rust 測試（單元＋端到端）
         run: cargo test --workspace
 

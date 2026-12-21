@@ -370,6 +370,7 @@ mod tests {
     fn locations() {
         assert_eq!(join_location("https://x.org/repo/catalog.json", "a@1/run"), "https://x.org/repo/a@1/run");
         assert_eq!(join_location("/r/catalog.json", "https://y/z"), "https://y/z");
-        assert_eq!(join_location("/r/catalog.json", "a/b"), "/r/a/b");
+        // 本機路徑：Windows 的 join 用反斜線接，所以只比路徑元件，不比分隔符
+        assert_eq!(Path::new(&join_location("/r/catalog.json", "a/b")), Path::new("/r/a/b"));
     }
 }
