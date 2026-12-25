@@ -52,7 +52,7 @@ impl From<&TemplateFile> for Summary {
     }
 }
 
-/// 內建基準在最前面，其他依建立時間新到舊。讀不懂的檔案略過。
+/// 內建基準與五個項目的職業基準在最前面，其他依建立時間新到舊。讀不懂的檔案略過。
 pub fn list(home: &Home) -> Vec<TemplateFile> {
     let mut out = Vec::new();
     if let Ok(rd) = std::fs::read_dir(dir(home)) {
@@ -62,15 +62,17 @@ pub fn list(home: &Home) -> Vec<TemplateFile> {
                 continue;
             }
             if let Ok(t) = read_json::<TemplateFile>(&p) {
-                if t.schema == TEMPLATE_SCHEMA && t.id != "baseline" {
+                if t.schema == TEMPLATE_SCHEMA && t.kind != "baseline" {
                     out.push(t);
                 }
             }
         }
     }
     out.sort_by_key(|t| std::cmp::Reverse(t.created_unix));
-    out.insert(0, baseline());
-    out
+    let mut all = vec![baseline()];
+    all.extend(bm_core::project::Discipline::ALL.into_iter().map(crate::tactics::baseline));
+    all.extend(out);
+    all
 }
 
 pub fn get(home: &Home, id: &str) -> Option<TemplateFile> {

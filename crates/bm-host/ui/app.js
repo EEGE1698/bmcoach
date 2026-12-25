@@ -203,6 +203,7 @@ async function route() {
   if (hash.startsWith('#/p/')) v = viewProject(decodeURIComponent(hash.slice(4)));
   else if (hash === '#/features') v = viewFeatures(false);
   else if (hash === '#/progress') v = viewProgress();
+  else if (/^#\/tactics(?=$|[/?])/.test(hash)) v = viewTactics(hash);
   else if (hash === '#/new') v = viewNew();
   else if (hash === '#/setup' || (readyPlugins().length === 0 && S.state.catalog && !(S.state.install.items || []).length)) v = viewFeatures(true);
   else v = viewHome();
@@ -660,13 +661,15 @@ function viewNew() {
       h('label', null, h('input', { type: 'radio', name: 'me', value: '', onchange: () => { me = null; } }), h('span', null, '還不確定，之後再選'))));
   }
   parts.push(h('label', { class: 'row', style: 'margin-top:16px' }, lefty, h('span', null, '我是左手持拍')));
+  const disc = h('select', null, h('option', { value: '' }, '之後再選'), ((S.state && S.state.disciplines) || []).map(x => h('option', { value: x.id }, x.name_zh)));
+  parts.push(h('label', { class: 'field' }, h('span', null, '打哪一種'), disc, h('span', { class: 'small muted', style: 'font-weight:400' }, '決定列哪些戰術、跟哪個項目的職業基準比。')));
   parts.push(h('label', { class: 'field' }, h('span', null, '名稱'), nameInput));
   const go = h('button', {
     class: 'btn primary big', disabled: usable.length === 0 ? true : null,
     onclick: async () => {
       go.disabled = true;
       try {
-        const r = await api('projects', { method: 'POST', body: { sources: usable.map(p => ({ path: p.path })), me, left_handed: lefty.checked, name: nameInput.value, run: true } });
+        const r = await api('projects', { method: 'POST', body: { sources: usable.map(p => ({ path: p.path })), me, left_handed: lefty.checked, discipline: disc.value || null, name: nameInput.value, run: true } });
         S.pending = [];
         savePending();
         location.hash = '#/p/' + encodeURIComponent(r.id);
@@ -904,6 +907,7 @@ function viewProject(id) {
         parts.push(h('h2', null, '重播'));
         parts.push(replay.el);
       }
+      parts.push(tacSection(d, () => load(true)));
       // 次要的東西收成一組（一個框、列與列之間用線分開），不是一疊一樣大的卡片
       const more = [];
       parts.push(h('h2', { class: 'quiet-h' }, '更多'));

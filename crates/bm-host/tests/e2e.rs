@@ -626,6 +626,50 @@ fn ui_rename_archive_and_settings() {
     assert_eq!(saved["stall_timeout_min"], 45, "不合理的那一筆不能存進去一半：{saved}");
 }
 
+/// 選打哪一種：比較對象換成那個項目的職業基準、戰術依這次的數字排；自己選過的選手範本不能被換掉。
+#[test]
+fn discipline_switches_baseline_and_orders_tactics() {
+    if !plugins_built() {
+        return;
+    }
+    let root = tmp("tactics");
+    let home = root.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let srv = start_server(&home);
+    let (p, t) = (srv.port, srv.token.as_str());
+    let lib = json(p, "GET", "/api/tactics", t, None);
+    let total = lib["library"]["tactics"].as_array().unwrap().iter().filter(|x| x["disciplines"].as_array().unwrap().contains(&serde_json::json!("xd"))).count();
+    let id = json(p, "POST", "/api/demo", t, Some("{}"))["id"].as_str().unwrap().to_string();
+    wait_job(&srv, &id);
+    let detail = |id: &str| json(p, "GET", &format!("/api/projects/{id}"), t, None);
+    assert!(detail(&id)["project"]["discipline"].is_null());
+    assert_eq!(detail(&id)["template"]["id"], "baseline");
+
+    let r = json(p, "POST", &format!("/api/projects/{id}/discipline"), t, Some(r#"{"discipline":"xd"}"#));
+    assert!(r["job"].is_object(), "比較對象換了，要重新分析：{r}");
+    wait_job(&srv, &id);
+    let d = detail(&id);
+    assert_eq!((&d["project"]["discipline"], &d["template"]["id"]), (&serde_json::json!("xd"), &serde_json::json!("baseline-xd")));
+    assert_eq!(d["template"]["name_zh"], "混雙職業基準");
+
+    let plan = json(p, "GET", &format!("/api/projects/{id}/tactics/xd"), t, None);
+    assert_eq!(plan["measured"], true);
+    assert_eq!(plan["items"].as_array().unwrap().len(), total, "超過能力的也要列");
+    assert!(plan["unlock"][0]["n"].as_u64().unwrap() >= 1);
+    // 不認得的項目：回錯誤，設定不動
+    assert_eq!(http(p, "POST", &format!("/api/projects/{id}/discipline"), Some(t), Some(r#"{"discipline":"triples"}"#)).0, 400);
+    assert_eq!(http(p, "GET", &format!("/api/projects/{id}/tactics/triples"), Some(t), None).0, 400);
+    assert_eq!(detail(&id)["project"]["discipline"], "xd");
+
+    // 自己選了選手範本之後再換項目：範本不動，也不用重新分析
+    let tpl = json(p, "POST", "/api/templates", t, Some(&serde_json::json!({ "name": "baseline coach", "projects": [id] }).to_string()))["id"].as_str().unwrap().to_string();
+    json(p, "POST", &format!("/api/projects/{id}/template"), t, Some(&serde_json::json!({ "template": tpl }).to_string()));
+    wait_job(&srv, &id);
+    let r = json(p, "POST", &format!("/api/projects/{id}/discipline"), t, Some(r#"{"discipline":"ms"}"#));
+    assert!(r["job"].is_null(), "{r}");
+    assert_eq!((&detail(&id)["project"]["discipline"], &detail(&id)["template"]["id"]), (&serde_json::json!("ms"), &serde_json::json!(tpl)));
+}
+
 // ── 假外掛（shell 腳本）：測取消與壞掉的外掛 ──────────────────────────────
 
 /// 把一個 shell 腳本外掛寫進 `pdir/<id>/`，用 `BMCOACH_PLUGIN_PATH` 帶給主程式。

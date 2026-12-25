@@ -6,10 +6,11 @@ use crate::projectops;
 use crate::registry::{self, Registry};
 use crate::run::{self, RunOptions};
 use crate::server;
+use crate::tactics;
 use bm_core::court::Handedness;
 use bm_core::finding::FindingLog;
 use bm_core::plugin::{read_json, PluginKind, PluginStatus, PROTOCOL};
-use bm_core::project::{SourceRef, FINDINGS_FILE, RUNS_FILE};
+use bm_core::project::{Discipline, SourceRef, FINDINGS_FILE, RUNS_FILE};
 use bm_core::report::{render_zh, RunSummary};
 use bm_core::signal::kinds;
 use std::collections::{BTreeMap, BTreeSet};
@@ -33,6 +34,7 @@ const HELP: &str = "\
       --me <編號>           骨架資料裡哪個人是你
       --left-handed         左手持拍
       --name <名稱>         顯示名稱
+      --type <項目>         打哪一種：男單、女單、男雙、女雙、混雙（或 ms ws md wd xd）
   bmcoach run <專案資料夾> [--skip a,b] [--quiet] [--fresh]
                                         依能力圖執行所有條件滿足的外掛（--fresh：不沿用上次結果）
   bmcoach report <專案資料夾> [--json]   顯示最近一次的報告
@@ -40,6 +42,8 @@ const HELP: &str = "\
   bmcoach template save <名稱> <專案…>   用專案的分析結果建範本（例：教練、想學的選手的影片）
   bmcoach template use <專案> <範本|baseline>
                                         專案改跟某個範本比（下次分析生效）
+  bmcoach tactics [項目] [專案]           列出戰術；加上專案時依那次量到的數字排（現在就能練穩／差一點／超過目前能力）
+  bmcoach type <專案> <項目|off>         設定打哪一種（比較基準跟著換成那個項目的職業基準）
   bmcoach court <專案> x,y x,y x,y x,y   手動點球場四個角（近左、近右、遠右、遠左，畫面像素）
   bmcoach court <專案> off              先不用手動角點（檔案保留）
   bmcoach select <專案> <外掛編號,…|all> 之後的分析只跑勾的（需要的前置步驟會自動帶入）；all＝全部
@@ -109,6 +113,8 @@ pub fn main() -> i32 {
         "report" => cmd_report(rest),
         "demo" => cmd_demo(rest),
         "template" => cmd_template(rest),
+        "tactics" => cmd_tactics(rest),
+        "type" => cmd_type(rest),
         "court" => cmd_court(rest),
         "select" => cmd_select(rest),
         "progress" => cmd_progress(rest),
@@ -147,7 +153,7 @@ fn cmd_plugins() -> Result<(), String> {
 }
 
 fn cmd_new(rest: &[String]) -> Result<(), String> {
-    let a = parse(rest, &["perception", "gb", "audio", "video", "me", "name"])?;
+    let a = parse(rest, &["perception", "gb", "audio", "video", "me", "name", "type"])?;
     let dir = a.pos.first().ok_or("需要專案資料夾路徑")?;
     let mut sources = Vec::new();
     let mut add = |flag: &str, kind: &str| {
@@ -174,7 +180,11 @@ fn cmd_new(rest: &[String]) -> Result<(), String> {
     }
     let me = a.flags.get("me").map(|v| v.parse::<u32>().map_err(|_| format!("--me 要是數字：{v}"))).transpose()?;
     let hand = if a.flags.contains_key("left-handed") { Handedness::Left } else { Handedness::Right };
+    let kind = a.flags.get("type").map(|s| discipline_arg(s)).transpose()?;
     projectops::create(Path::new(dir), sources, me, hand, a.flags.get("name").cloned())?;
+    if kind.is_some() {
+        tactics::set_discipline(Path::new(dir), kind)?;
+    }
     println!("已建立專案：{dir}\n下一步：bmcoach run {dir}");
     Ok(())
 }
@@ -353,6 +363,57 @@ fn cmd_template(rest: &[String]) -> Result<(), String> {
         }
         Some(other) => Err(format!("不認得的範本指令「{other}」（list／save／use）")),
     }
+}
+
+fn discipline_arg(s: &str) -> Result<Discipline, String> {
+    Discipline::parse(s).ok_or(format!("不認得的項目「{s}」（男單、女單、男雙、女雙、混雙，或 ms ws md wd xd）"))
+}
+
+fn cmd_type(rest: &[String]) -> Result<(), String> {
+    let dir = rest.first().ok_or("需要專案資料夾")?;
+    let what = rest.get(1).ok_or("需要項目（男單、女單、男雙、女雙、混雙）或 off")?;
+    let d = if what == "off" { None } else { Some(discipline_arg(what)?) };
+    let changed = tactics::set_discipline(Path::new(dir), d)?;
+    println!("{}", d.map(|d| format!("這個專案打的是{}", d.name_zh())).unwrap_or("已清掉項目".into()));
+    if changed {
+        println!("比較基準跟著換了；重跑：bmcoach run {dir}");
+    }
+    Ok(())
+}
+
+fn cmd_tactics(rest: &[String]) -> Result<(), String> {
+    // 兩個參數都可以不給：項目認得出來就當項目，其他當專案資料夾
+    let (mut d, mut dir) = (None, None);
+    for a in rest {
+        match Discipline::parse(a) {
+            Some(x) if d.is_none() => d = Some(x),
+            _ if dir.is_none() && Path::new(a).is_dir() => dir = Some(a),
+            _ => return Err(format!("「{a}」不是項目（男單、女單、男雙、女雙、混雙），也不是專案資料夾")),
+        }
+    }
+    let mut metrics = BTreeMap::new();
+    if let Some(p) = dir {
+        let pf = projectops::load(Path::new(p))?;
+        d = d.or(pf.discipline);
+        metrics = bm_core::plugin::read_json(&Path::new(p).join(crate::run::RUN_METRICS_FILE)).unwrap_or_default();
+    }
+    let lib = tactics::library();
+    for d in d.map(|d| vec![d]).unwrap_or(Discipline::ALL.to_vec()) {
+        let plan = tactics::plan(d, &metrics);
+        println!("【{}】{} 個戰術{}", d.name_zh(), plan.items.len(), if plan.measured { "" } else { "（還沒有你的數字，照難度排）" });
+        for u in &plan.unlock {
+            println!("  先補「{}」（現在 {}）：能往前推 {} 個，例如 {}。{}", u.label_zh, u.value_zh, u.n, u.names_zh.join("、"), u.train_zh);
+        }
+        for (st, zh) in [(tactics::StageNow::Now, "現在就能練穩"), (tactics::StageNow::Next, "差一點"), (tactics::StageNow::Beyond, "超過目前能力，先知道差在哪")] {
+            println!("  ── {zh}");
+            for a in plan.items.iter().filter(|a| a.stage == st) {
+                let t = lib.tactics.iter().find(|t| t.id == a.id).ok_or("戰術庫缺編號")?;
+                let short: Vec<String> = a.checks.iter().filter(|c| c.state == tactics::CheckState::Short).map(|c| format!("{} {}，要 {}", c.label_zh, c.value_zh.as_deref().unwrap_or("—"), c.need_zh)).collect();
+                println!("    {}：{}{}", t.name_zh, t.goal_zh, if short.is_empty() { String::new() } else { format!("（還差：{}）", short.join("；")) });
+            }
+        }
+    }
+    Ok(())
 }
 
 fn cmd_court(rest: &[String]) -> Result<(), String> {
