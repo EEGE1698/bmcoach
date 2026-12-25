@@ -76,11 +76,48 @@ with sync_playwright() as p:
     print("FULL HERO:", pg.inner_text(".hero h1"))
     print("SHADOWS:", pg.inner_text(".tplbox .shadows") if pg.query_selector(".tplbox .shadows") else "none")
     pg.screenshot(path=f"{OUT}/6c-full-demo.png", full_page=True)
+    # 戰術建議：選打哪一種 → 依這次的數字列出來 → 戰術庫每一個戰術都打得開、畫得出來
+    pg.click(".tac-pick button:has-text('男雙')")
+    pg.wait_for_selector(".tac-cols", timeout=90000)
+    groups = [x.inner_text().split()[0] for x in pg.query_selector_all(".tac-cols h3")]
+    print("TACTIC GROUPS:", groups)
+    if groups != ["現在就能練穩", "差一點", "超過目前能力"]:
+        errors.append(f"戰術建議分組不對：{groups}")
+    pg.locator(".tac-advice").screenshot(path=f"{OUT}/6e-tactics-advice.png")
+    pg.click(".tac-advice a:has-text('看全部')")
+    pg.wait_for_selector(".tac-detail")
+    time.sleep(2.5)
+    pg.screenshot(path=f"{OUT}/6f-tactics.png", full_page=True)
+    drawn = 0
+    for d in ["ms", "ws", "md", "wd", "xd"]:
+        pg.goto(URL + "#/tactics/" + d)
+        pg.wait_for_selector(f".tac-tabs a[aria-current=page][href='#/tactics/{d}']")
+        for href in pg.eval_on_selector_all(".tac-list a", "xs => xs.map(x => x.getAttribute('href'))"):
+            pg.evaluate("h => { location.hash = h; }", href)
+            pg.wait_for_selector(f".tac-list a[aria-current=true][href='{href}']", timeout=5000)
+            text = pg.inner_text(".tac")
+            if any(x in text for x in ("undefined", "null", "NaN")):
+                errors.append(f"{href} 有沒填到的內容")
+            # 每一拍都點一次：球場要真的有畫東西（不是一片底色）
+            for b2 in pg.query_selector_all(".tac-step"):
+                b2.click()
+            n = pg.evaluate("() => { const c = document.querySelector('.tac-board canvas'); const p = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < p.length; i += 4 * 97) s.add(p[i] << 16 | p[i + 1] << 8 | p[i + 2]); return s.size; }")
+            if n < 4:
+                errors.append(f"{href} 的球場沒有畫出來")
+            drawn += 1
+    print("TACTICS DRAWN:", drawn)
+    with pg.expect_download(timeout=40000) as dl:
+        pg.click("text=存成短片")
+    clip = f"{OUT}/tactic.webm"
+    dl.value.save_as(clip)
+    print("TACTIC CLIP:", dl.value.suggested_filename, os.path.getsize(clip))
+    if os.path.getsize(clip) < 20000:
+        errors.append("戰術短片是空的")
     # 進步
     pg.goto(URL + "#/progress")
-    pg.wait_for_selector(".tile", timeout=10000)
+    pg.wait_for_selector(".prow", timeout=10000)
     time.sleep(0.4)
-    print("PROGRESS TILES:", len(pg.query_selector_all(".tile")))
+    print("PROGRESS PRACTICE:", len(pg.query_selector_all(".prow")), "WITH NUMBER:", len(pg.query_selector_all(".prow .mblock")), "OTHER:", len(pg.query_selector_all(".mrow")))
     sp = pg.query_selector(".spark")
     if sp:
         bb = sp.bounding_box()

@@ -21,6 +21,21 @@ pub fn metric_label(key: &str) -> Option<(&'static str, f64, &'static str, usize
     })
 }
 
+/// 發現對應到哪一項可以跨分析追蹤的數字（「這週練習」旁邊要畫它的變化）。
+/// 沒有單一數字能代表的發現（例如落地太硬、後場球路太好猜）回 None。
+pub fn metric_for_finding(finding_id: &str) -> Option<&'static str> {
+    Some(match finding_id {
+        "footwork:split_step_rate" | "contrast:split" => "footwork.split_rate",
+        "footwork:split_step_timing" => "footwork.split_land_s",
+        "footwork:first_step_late" | "contrast:first" => "footwork.first_step_s",
+        "landing:valgus" => "landing.valgus_events",
+        "chain:arm_first" | "chain:good" => "kinetic.sequence_ok_rate",
+        "racket:contact_behind" => "racket.contact_forward_m",
+        "tactics:rear_backhand" => "tactics.rear_left_backhand_rate",
+        _ => return None,
+    })
+}
+
 /// 依指標的顯示方式格式化（例：0.35 → 「35%」）。
 pub fn fmt_metric(key: &str, v: f64) -> String {
     match metric_label(key) {
@@ -55,5 +70,15 @@ mod tests {
         assert_eq!(tolerance("strokes.share.smash", 0.3), 0.10);
         assert_eq!(tolerance("footwork.first_step_s", 0.3), 0.04);
         assert!((tolerance("racket.head_speed_mps", 30.0) - 4.5).abs() < 1e-9);
+    }
+
+    /// 每個對應到的數字都要是有名稱、能畫成曲線的指標
+    #[test]
+    fn findings_map_to_known_metrics() {
+        for id in ["footwork:split_step_rate", "footwork:split_step_timing", "footwork:first_step_late", "landing:valgus", "chain:arm_first", "racket:contact_behind", "tactics:rear_backhand", "contrast:split", "contrast:first"] {
+            let k = metric_for_finding(id).unwrap_or_else(|| panic!("{id} 沒有對應的數字"));
+            assert!(metric_label(k).is_some(), "{id} → {k} 不是有名稱的指標");
+        }
+        assert_eq!(metric_for_finding("landing:stiff"), None);
     }
 }

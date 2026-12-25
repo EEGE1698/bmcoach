@@ -37,6 +37,8 @@ fn no_file_deletion_or_rename_anywhere() {
     rust_files(&root.join("tests"), &mut files);
     rust_files(&root.join("scripts"), &mut files);
     rust_files(&root.join("tools"), &mut files);
+    // Colab 程式也照同一條規矩：只複製、不刪不搬
+    rust_files(&root.join("colab"), &mut files);
     assert!(files.len() > 10, "找不到原始碼，路徑可能錯了：{}", root.display());
     let mut hits = Vec::new();
     let mut used_allow = vec![false; ALLOWLIST.len()];

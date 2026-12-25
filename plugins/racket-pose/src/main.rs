@@ -123,11 +123,46 @@ fn run(job: &Job) -> Result<PluginResult, String> {
     write_json(&job.out("findings.json"), &findings)?;
     let mean = |f: &dyn Fn(&C) -> f64| { let v: Vec<f64> = cs.iter().map(f).filter(|x| x.is_finite()).collect(); if v.is_empty() { f64::NAN } else { v.iter().sum::<f64>() / v.len() as f64 } };
     let mut res = PluginResult::ok()
-        .message(format!("{n} 次正手上手擊球：擊球點平均在肩膀前方 {:+.0} cm、高 {:.2} m、拍頭速度約 {:.0} m/s", mean(&|c| c.fwd) * 100.0, mean(&|c| c.height), mean(&|c| c.speed)))
+        .message(summary_message(n, mean(&|c| c.fwd), mean(&|c| c.height), mean(&|c| c.speed)))
         .metric("racket.contact_forward_m", mean(&|c| c.fwd))
         .metric("racket.contact_height_m", mean(&|c| c.height))
         .metric("racket.head_speed_mps", mean(&|c| c.speed))
         .metric("racket.contact_behind_rate", if n > 0 { behind.len() as f64 / n as f64 } else { f64::NAN });
     res.findings_file = Some("findings.json".into());
     Ok(res)
+}
+
+/// 執行結果的一句話。量不到的項目（沒有擊球、拍面點不齊所以算不出速度）不寫，不能印出 NaN。
+fn summary_message(n: u32, fwd_m: f64, height_m: f64, speed_mps: f64) -> String {
+    if n == 0 {
+        return "這次沒有量到你的正手上手擊球".into();
+    }
+    let mut parts = Vec::new();
+    if fwd_m.is_finite() {
+        parts.push(format!("擊球點平均在肩膀前方 {:+.0} cm", fwd_m * 100.0));
+    }
+    if height_m.is_finite() {
+        parts.push(format!("高 {height_m:.2} m"));
+    }
+    if speed_mps.is_finite() {
+        parts.push(format!("拍頭速度約 {speed_mps:.0} m/s"));
+    } else {
+        parts.push("拍頭速度量不到（擊球前後的拍面點不齊）".into());
+    }
+    format!("{n} 次正手上手擊球：{}", parts.join("、"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::summary_message;
+
+    #[test]
+    fn message_never_shows_nan() {
+        for (n, f, h, s) in [(0, f64::NAN, f64::NAN, f64::NAN), (3, 0.2, 2.6, f64::NAN), (3, 0.2, 2.6, 41.0)] {
+            let m = summary_message(n, f, h, s);
+            assert!(!m.contains("NaN") && !m.contains("inf"), "{m}");
+        }
+        assert!(summary_message(3, 0.2, 2.6, 41.0).contains("41 m/s"));
+        assert!(summary_message(3, 0.2, 2.6, f64::NAN).contains("量不到"));
+    }
 }

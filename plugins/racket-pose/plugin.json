@@ -1,7 +1,7 @@
 {
   "protocol": 1,
   "id": "racket-pose",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title_zh": "球拍與擊球點",
   "description_zh": "上手擊球的擊球點在身體前方還是頭後方、拍頭速度。需要球拍點（姿態模型提供）與兩支機位。",
   "kind": "analysis",

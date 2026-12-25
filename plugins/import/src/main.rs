@@ -56,7 +56,51 @@ struct Collected {
     source: String,
     notes: Vec<String>,
     racket: Racket2dFile,
-    audio: Option<String>,
+}
+
+/// 這個專案的原片（選用輸入；多支時是一份路徑清單）。
+fn local_videos(job: &Job) -> Vec<bm_core::contract::VideoFile> {
+    let Some(p) = job.input_path(kinds::VIDEO) else { return Vec::new() };
+    let is_list = p.extension().is_some_and(|e| e == "json") && std::fs::read_to_string(&p).map(|s| s.trim_start().starts_with('[')).unwrap_or(false);
+    let paths: Vec<std::path::PathBuf> = if is_list {
+        read_json::<Vec<String>>(&p).unwrap_or_default().iter().map(|s| bm_core::plugin::resolve(Path::new(&job.project_dir), s)).collect()
+    } else {
+        vec![p]
+    };
+    paths.iter().filter(|p| p.is_file()).map(|p| bm_core::contract::VideoFile::probe(p)).collect()
+}
+
+/// 每支機位的聲音（多機位靠它對時）：表頭記的路徑在這台電腦上存在就用它；
+/// 不存在（例如在 Colab 轉的骨架，表頭只有檔名）就照影片身分配回這個專案的原片。
+/// 都找不到時是 None，並說明是哪一支（不留一個不存在的路徑給下游）。
+fn camera_audio(job: &Job, files: &[std::path::PathBuf]) -> (Vec<Option<String>>, Vec<String>) {
+    use bm_core::contract::{header_media, pair_with_videos, read_header};
+    let headers: Vec<Option<Header>> = files.iter().map(|f| read_header(f).ok()).collect();
+    let mut audio: Vec<Option<String>> =
+        headers.iter().zip(files).map(|(h, f)| h.as_ref().and_then(|h| header_media(h, f)).map(|p| p.to_string_lossy().into_owned())).collect();
+    let mut notes = Vec::new();
+    if audio.iter().all(Option::is_some) {
+        return (audio, notes);
+    }
+    let videos = local_videos(job);
+    let all: Option<Vec<(Header, std::path::PathBuf)>> = headers.iter().zip(files).map(|(h, f)| h.clone().map(|h| (h, f.clone()))).collect();
+    match all.ok_or_else(|| "有骨架檔的表頭讀不到".to_string()).and_then(|s| if videos.is_empty() { Err("專案裡沒有原片".into()) } else { pair_with_videos(&s, &videos) }) {
+        Ok(pairs) => {
+            for (k, (vi, _)) in pairs.iter().enumerate() {
+                if audio[k].is_none() {
+                    audio[k] = Some(videos[*vi].path.to_string_lossy().into_owned());
+                }
+            }
+        }
+        Err(e) => {
+            for (k, a) in audio.iter().enumerate() {
+                if a.is_none() {
+                    notes.push(format!("機位 {} 找不到原片的聲音（{e}），多機位對時不能用這支", k + 1));
+                }
+            }
+        }
+    }
+    (audio, notes)
 }
 
 /// 多機位：第一支是主機位（照單機位流程），每支機位另外寫一份到 cam<k>/，再列成 multicam.json。
@@ -64,10 +108,12 @@ fn import_multi(job: &Job, paths: &[String]) -> Result<PluginResult, String> {
     if paths.is_empty() {
         return Err("機位清單是空的".into());
     }
+    let files: Vec<std::path::PathBuf> = paths.iter().map(|p| bm_core::plugin::resolve(Path::new(&job.project_dir), p)).collect();
+    let (audio, audio_notes) = camera_audio(job, &files);
     let mut cams = Vec::new();
     let mut primary = None;
     for (k, p) in paths.iter().enumerate() {
-        let c = parse_contract(&bm_core::plugin::resolve(Path::new(&job.project_dir), p))?;
+        let c = parse_contract(&files[k])?;
         let dir = job.out(&format!("cam{}", k + 1));
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let abs = |name: &str| dir.join(name).to_string_lossy().into_owned();
@@ -81,7 +127,7 @@ fn import_multi(job: &Job, paths: &[String]) -> Result<PluginResult, String> {
             court_corners: None,
             shuttle2d: None,
             racket2d: None,
-            audio: c.audio.clone(),
+            audio: audio[k].clone(),
         };
         if let Some(cc) = &c.court {
             write_json(&dir.join("court_corners.json"), cc)?;
@@ -109,6 +155,9 @@ fn import_multi(job: &Job, paths: &[String]) -> Result<PluginResult, String> {
         .collect();
     write_json(&job.out("multicam.json"), &MulticamFile { cameras: cams })?;
     let mut res = finish(job, primary.ok_or("沒有主機位")?)?;
+    for note in audio_notes {
+        res = res.message(note);
+    }
     if n >= 2 {
         res = res.produce_with_deps(kinds::MULTICAM, "multicam.json", 1.0, 1.0, n, deps).message(format!("{n} 支機位（第 1 支當主機位）"));
     }
@@ -186,7 +235,7 @@ fn parse_contract(path: &Path) -> Result<Collected, String> {
         let pk: Peek = serde_json::from_str(line).map_err(|e| format!("{} 第 {no} 行格式錯誤：{e}", path.display()))?;
         match pk.kind.as_str() {
             "frame" => times.push(pk.t_us.ok_or_else(|| format!("{} 第 {no} 行：frame 缺少 t_us", path.display()))?),
-            "header" | "court" | "label" | "tracks" => {
+            "header" | "court" | "label" | "tracks" | "end" => {
                 match serde_json::from_str::<Record>(line).map_err(|e| format!("{} 第 {no} 行格式錯誤：{e}{}", path.display(), format_hint(&pk.kind)))? {
                     // 一個檔案只該有一支機位。第二個表頭內容不同，多半是把兩支機位的檔案併在一起：
                     // 照舊只認第一個表頭的話，兩支機位的畫面會混成一支（時間戳重複被「合併」），而且完全沒有提示。
@@ -334,12 +383,7 @@ fn parse_contract(path: &Path) -> Result<Collected, String> {
         notes.push(format!("追蹤編號 {} 條 → 球員 {} 人（整條對應，不分時間）；{} 筆（路人、重複）略過", t.map.len(), players.len(), dropped));
     }
     let court = court.map(|c| CourtCornersFile { corners_px: c.corners_px, extra: c.extra.clone(), conf: c.conf, source: Some("perception".into()) });
-    let audio = header.audio.clone().or(header.video.path.clone()).map(|a| {
-        // 相對路徑以感知資料檔所在資料夾為準
-        let ap = Path::new(&a);
-        if ap.is_absolute() { a.clone() } else { path.parent().unwrap_or(Path::new(".")).join(ap).to_string_lossy().into_owned() }
-    });
-    Ok(Collected { store, court, shuttle, labels, source: path.to_string_lossy().into_owned(), notes, racket, audio })
+    Ok(Collected { store, court, shuttle, labels, source: path.to_string_lossy().into_owned(), notes, racket })
 }
 
 fn import_gb(job: &Job, dir: &Path) -> Result<PluginResult, String> {
@@ -397,7 +441,7 @@ fn import_gb(job: &Job, dir: &Path) -> Result<PluginResult, String> {
         "Good-Badminton 每個半場只保留一人，雙打資料不完整".to_string(),
         "時間由幀號 ÷ fps 推得（假設固定幀率），第一幀已校正為 0".to_string(),
     ];
-    finish(job, Collected { store, court, shuttle, labels: Vec::new(), source: dir.to_string_lossy().into_owned(), notes, racket: Racket2dFile::default(), audio: None })
+    finish(job, Collected { store, court, shuttle, labels: Vec::new(), source: dir.to_string_lossy().into_owned(), notes, racket: Racket2dFile::default() })
 }
 
 fn frac_frames(n: usize, pred: impl Fn(usize) -> bool) -> f64 {
@@ -642,6 +686,25 @@ mod tests {
         assert!(e.contains("路徑字串"), "{e}");
     }
 
+    /// 影片轉骨架（本機外掛、Colab 單獨執行都一樣）寫完會在最後加一行 `{"type":"end",...}`，
+    /// 表頭寫 has_end_record: true。完整的檔案不能被說成「不完整」，也不能有「不認得的類型」。
+    #[test]
+    fn complete_file_with_end_record_has_no_warnings() {
+        let d = tmp("endrec");
+        let times: Vec<i64> = (0..30).map(|i| i * 33_333).collect();
+        let f = d.join("cam1.perception.jsonl");
+        contract(&f, SCHEMA, &times, &[(1, 2)], None, 30.0);
+        let text = std::fs::read_to_string(&f).unwrap().replacen("\"skeleton\":\"coco17\"", "\"skeleton\":\"coco17\",\"has_end_record\":true", 1);
+        std::fs::write(&f, format!("{text}{{\"type\":\"end\",\"frames\":30,\"expected\":30}}\n")).unwrap();
+        let c = parse_contract(&f).unwrap();
+        assert_eq!(c.store.n_frames(), 30);
+        let notes = c.notes.join("｜");
+        assert!(!notes.contains("不完整") && !notes.contains("不認得"), "完整的檔案不該有警告：{notes}");
+        // 對照：同一個檔案少了結尾那一行，就要提醒
+        std::fs::write(&f, &text).unwrap();
+        assert!(parse_contract(&f).unwrap().notes.join("｜").contains("少了最後的結尾"));
+    }
+
     #[test]
     fn repeated_identical_header_is_harmless() {
         let d = tmp("rehead");
@@ -675,5 +738,50 @@ mod tests {
         assert!(res.produced.iter().any(|p| p.kind == kinds::MULTICAM), "要產生多機位清單");
         let mc: bm_core::files::MulticamFile = read_json(&Path::new(&j.out_dir).join("multicam.json")).unwrap();
         assert_eq!(mc.cameras.len(), 2);
+    }
+
+    /// Colab 轉的骨架：表頭的聲音只有檔名，在這台電腦上找不到；用影片身分配回專案裡的原片，
+    /// 多機位才對得了時。沒有原片時聲音留空並說明，不留一個不存在的路徑給下游。
+    #[test]
+    fn colab_cameras_get_their_audio_back_from_the_local_videos() {
+        let d = tmp("multi-colab");
+        let times: Vec<i64> = (0..40).map(|i| i * 33_333).collect();
+        let vids = d.join("videos");
+        std::fs::create_dir_all(&vids).unwrap();
+        let (va, vb) = (vids.join("near.mp4"), vids.join("far.mp4"));
+        std::fs::write(&va, vec![1u8; 5000]).unwrap();
+        std::fs::write(&vb, vec![2u8; 5000]).unwrap();
+        let colab = d.join("colab");
+        std::fs::create_dir_all(&colab).unwrap();
+        for (f, v) in [("near.perception.jsonl", &va), ("far.perception.jsonl", &vb)] {
+            let path = colab.join(f);
+            contract(&path, SCHEMA, &times, &[(1, 2)], None, 30.0);
+            let text = std::fs::read_to_string(&path).unwrap();
+            let name = v.file_name().unwrap().to_string_lossy();
+            let id = bm_core::contract::video_id(v).unwrap();
+            let header = text.lines().next().unwrap().replace(
+                "\"fps\":30}",
+                &format!("\"fps\":30,\"path\":\"{name}\",\"name\":\"{name}\",\"size_bytes\":5000,\"id\":\"{id}\"}},\"audio\":\"{name}\""),
+            );
+            let rest: Vec<&str> = text.lines().skip(1).collect();
+            std::fs::write(&path, format!("{header}\n{}\n", rest.join("\n"))).unwrap();
+        }
+        let list = d.join("perception_contract.json");
+        std::fs::write(&list, "[\"colab/near.perception.jsonl\", \"colab/far.perception.jsonl\"]").unwrap();
+        // 沒有原片：聲音留空、有說明
+        let j = job(&d, kinds::PERCEPTION_CONTRACT, &list);
+        let res = run(&j).unwrap();
+        let mc: bm_core::files::MulticamFile = read_json(&Path::new(&j.out_dir).join("multicam.json")).unwrap();
+        assert!(mc.cameras.iter().all(|c| c.audio.is_none()), "找不到的聲音不能留假路徑：{:?}", mc.cameras.iter().map(|c| &c.audio).collect::<Vec<_>>());
+        assert!(res.messages_zh.iter().any(|m| m.contains("找不到原片的聲音")), "{:?}", res.messages_zh);
+        // 有原片（順序跟骨架相反）：照影片身分配回
+        let mut j = job(&d, kinds::PERCEPTION_CONTRACT, &list);
+        let vlist = d.join("video.json");
+        std::fs::write(&vlist, format!("[{:?}, {:?}]", vb.to_string_lossy(), va.to_string_lossy())).unwrap();
+        j.inputs.insert(kinds::VIDEO.into(), SignalEntry { kind: kinds::VIDEO.into(), file: vlist.to_string_lossy().into_owned(), quality: 1.0, coverage: 1.0, n: 2, producer: "user".into(), note_zh: None, deps: Vec::new() });
+        run(&j).unwrap();
+        let mc: bm_core::files::MulticamFile = read_json(&Path::new(&j.out_dir).join("multicam.json")).unwrap();
+        assert_eq!(mc.cameras[0].audio.as_deref(), Some(va.to_string_lossy().as_ref()));
+        assert_eq!(mc.cameras[1].audio.as_deref(), Some(vb.to_string_lossy().as_ref()));
     }
 }

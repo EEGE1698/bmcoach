@@ -197,7 +197,7 @@ fn run(job: &Job) -> Result<PluginResult, String> {
     line(&Record::Header(Header {
         schema: SCHEMA.into(),
         camera_id: 0,
-        video: VideoInfo { path: None, width: w, height: h, fps: FPS, frames: None },
+        video: VideoInfo { path: None, width: w, height: h, fps: FPS, frames: None, id: None, name: None, size_bytes: None, duration_s: None },
         skeleton: "halpe26".into(),
         producer: Some(serde_json::json!({ "name": "bmcoach-synth", "version": env!("CARGO_PKG_VERSION") })),
         audio: None,

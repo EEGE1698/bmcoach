@@ -18,6 +18,7 @@ mod registry;
 mod run;
 mod sandbox;
 mod server;
+mod tactics;
 mod templates;
 
 fn main() {

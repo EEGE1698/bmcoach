@@ -28,6 +28,51 @@ pub struct SourceRef {
     pub note_zh: Option<String>,
 }
 
+/// 打哪一種。只影響比較基準與戰術建議，不影響量測。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Discipline {
+    Ms,
+    Ws,
+    Md,
+    Wd,
+    Xd,
+}
+
+impl Discipline {
+    pub const ALL: [Discipline; 5] = [Discipline::Ms, Discipline::Ws, Discipline::Md, Discipline::Wd, Discipline::Xd];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Discipline::Ms => "ms",
+            Discipline::Ws => "ws",
+            Discipline::Md => "md",
+            Discipline::Wd => "wd",
+            Discipline::Xd => "xd",
+        }
+    }
+
+    pub fn name_zh(self) -> &'static str {
+        match self {
+            Discipline::Ms => "男單",
+            Discipline::Ws => "女單",
+            Discipline::Md => "男雙",
+            Discipline::Wd => "女雙",
+            Discipline::Xd => "混雙",
+        }
+    }
+
+    pub fn is_doubles(self) -> bool {
+        matches!(self, Discipline::Md | Discipline::Wd | Discipline::Xd)
+    }
+
+    /// 代號（ms）或中文（男單）都收。
+    pub fn parse(s: &str) -> Option<Discipline> {
+        let s = s.trim();
+        Self::ALL.into_iter().find(|d| d.code().eq_ignore_ascii_case(s) || d.name_zh() == s)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectFile {
     pub schema: String,
@@ -56,6 +101,12 @@ pub struct ProjectFile {
     /// 這次要跑的分析（外掛編號）；沒設＝全部。需要的前置步驟會自動帶入
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selected: Option<Vec<String>>,
+    /// 封存：首頁清單先收起來（檔案、結果都還在，隨時可以取消封存）
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub archived: bool,
+    /// 打哪一種（男單、女單、男雙、女雙、混雙）；沒選＝還不知道
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discipline: Option<Discipline>,
 }
 
 impl ProjectFile {
@@ -72,6 +123,8 @@ impl ProjectFile {
             template: None,
             manual_court_off: false,
             selected: None,
+            archived: false,
+            discipline: None,
         }
     }
 }

@@ -22,6 +22,11 @@ fn fmt(key: &str, v: f64) -> String {
     bm_core::metrics::fmt_metric(key, v)
 }
 
+/// 球種比例、進攻比例：說的是怎麼打，不是打得好不好。
+fn is_style(key: &str) -> bool {
+    key.starts_with("strokes.share.") || key == "strokes.attack_ratio"
+}
+
 fn run(job: &Job) -> Result<PluginResult, String> {
     let metrics: BTreeMap<String, f64> = read_json(&job.require_path(kinds::RUN_METRICS)?)?;
     let tpl: TemplateFile = match job.input_path(kinds::TEMPLATES) {
@@ -58,9 +63,10 @@ fn run(job: &Job) -> Result<PluginResult, String> {
             gaps.push((k.clone(), v, d, d.abs() / width));
         }
     }
-    gaps.sort_by(|a, b| b.3.partial_cmp(&a.3).unwrap_or(std::cmp::Ordering::Equal));
+    // 球種比例是打法，不是缺點：其他有差的先列，打法差異排後面
+    gaps.sort_by(|a, b| is_style(&a.0).cmp(&is_style(&b.0)).then(b.3.partial_cmp(&a.3).unwrap_or(std::cmp::Ordering::Equal)));
     let mut findings = Vec::new();
-    let who = if tpl.kind == "player" { format!("「{}」", tpl.name_zh) } else { "基準".to_string() };
+    let who = if tpl.id == "baseline" { "基準".to_string() } else { format!("「{}」", tpl.name_zh) };
     if !gaps.is_empty() {
         let top: Vec<&(String, f64, f64, f64)> = gaps.iter().take(3).collect();
         let metrics_lines: Vec<MetricLine> = top
@@ -77,6 +83,9 @@ fn run(job: &Job) -> Result<PluginResult, String> {
         let mut causes: Vec<String> = vec![format!("比了 {compared} 項，有 {} 項在範圍外；這裡列差最多的 {}", gaps.len(), top.len())];
         causes.extend(tpl.traits_zh.iter().take(3).map(|t| format!("{who}的特點：{t}")));
         let first = metric_label(&top[0].0).map(|x| x.0).unwrap_or("第一項");
+        let style = is_style(&top[0].0);
+        let cue = if style { format!("「{first}」是打法不同，不一定要改；先看自己是故意這樣打，還是被逼的") } else { format!("先只改「{first}」，其他的等它進到範圍再說") };
+        let practice = if style { "到戰術建議挑一個現在就能練穩的打法，練習賽裡刻意用；兩週後再錄一次比較" } else { "看上面對應這一項的發現，照它的練習做；兩週後再錄一次比較" };
         findings.push(Finding {
             id: format!("template:{}", tpl.id),
             kind: FindingKind::Weakness,
@@ -86,8 +95,8 @@ fn run(job: &Job) -> Result<PluginResult, String> {
             coverage: None,
             coverage_label_zh: None,
             causes_zh: causes,
-            cue: Some(Advice { text_zh: format!("先只改「{first}」，其他的等它進到範圍再說"), risk: MisuseRisk::Low, safety: false }),
-            practice: Some(Advice { text_zh: "看上面對應這一項的發現，照它的練習做；兩週後再錄一次比較".into(), risk: MisuseRisk::Low, safety: false }),
+            cue: Some(Advice { text_zh: cue, risk: MisuseRisk::Low, safety: false }),
+            practice: Some(Advice { text_zh: practice.into(), risk: MisuseRisk::Low, safety: false }),
             target_zh: Some(format!("「{first}」進到{who}的範圍")),
             clips: vec![],
             evidence: Evidence {

@@ -1,0 +1,6585 @@
+{
+ "schema": "bmcoach.tactics/1",
+ "note_zh": "戰術的門檻（墊步、啟動等）與自我測試的次數是這個程式訂的起點，不是研究數字；有研究或資料的，寫在「依據」。",
+ "phases": [
+  {
+   "id": "serve",
+   "name_zh": "發球"
+  },
+  {
+   "id": "receive",
+   "name_zh": "接發"
+  },
+  {
+   "id": "rear",
+   "name_zh": "後場進攻"
+  },
+  {
+   "id": "front",
+   "name_zh": "網前"
+  },
+  {
+   "id": "mid",
+   "name_zh": "中場"
+  },
+  {
+   "id": "defence",
+   "name_zh": "防守反攻"
+  },
+  {
+   "id": "rally",
+   "name_zh": "多拍調動"
+  },
+  {
+   "id": "team",
+   "name_zh": "站位與分工"
+  },
+  {
+   "id": "score",
+   "name_zh": "比分管理"
+  }
+ ],
+ "disciplines": [
+  {
+   "id": "ms",
+   "name_zh": "男單",
+   "baseline": "baseline-ms"
+  },
+  {
+   "id": "ws",
+   "name_zh": "女單",
+   "baseline": "baseline-ws"
+  },
+  {
+   "id": "md",
+   "name_zh": "男雙",
+   "baseline": "baseline-md"
+  },
+  {
+   "id": "wd",
+   "name_zh": "女雙",
+   "baseline": "baseline-wd"
+  },
+  {
+   "id": "xd",
+   "name_zh": "混雙",
+   "baseline": "baseline-xd"
+  }
+ ],
+ "gates": {
+  "split": {
+   "metric": "footwork.split_rate",
+   "op": "min",
+   "train_zh": "對手擊球前一瞬間小跳落地；搭檔隨機丟球，10 球要有 9 球先墊步再動。"
+  },
+  "first": {
+   "metric": "footwork.first_step_s",
+   "op": "max",
+   "train_zh": "聽到或看到擊球就蹬出第一步；6 個方向的反應步，每組 20 秒、做 6 組。"
+  },
+  "chain": {
+   "metric": "kinetic.sequence_ok_rate",
+   "op": "min",
+   "train_zh": "髖先轉、再帶肩、最後才是手臂；先空揮再打定點高球，每天 30 下。"
+  },
+  "contact": {
+   "metric": "racket.contact_forward_m",
+   "op": "min",
+   "train_zh": "早一步退到球後面，讓擊球點在肩膀前面；先用高球練「等球掉到前面」。"
+  },
+  "valgus": {
+   "metric": "landing.valgus_events",
+   "op": "max",
+   "train_zh": "跨步落地時膝蓋對準第二根腳趾；慢速弓箭步每邊 10 下、做 3 組。"
+  },
+  "rearbh": {
+   "metric": "tactics.rear_left_backhand_rate",
+   "op": "max",
+   "train_zh": "後場左側先練繞頭步法：轉身、交叉退、繞頭擊球，每組 10 次。"
+  }
+ },
+ "sources": {
+  "zhu2023": {
+   "text": "Zhu 等（2023）20 場職業男雙、2,030 回合的發球與接發分析，arXiv 2310.18572",
+   "url": "https://arxiv.org/abs/2310.18572"
+  },
+  "dshuttle2026": {
+   "text": "Jhang 等（2026）DShuttleNet：58 場職業雙打（男雙 24、女雙 24、混雙 10）、54,141 拍，arXiv 2610.14016（論文 CC BY 4.0）；這裡只引用論文裡的統計表",
+   "url": "https://arxiv.org/abs/2610.14016"
+  },
+  "bwf1": {
+   "text": "BWF Coach Education Level 1 教材（雙打、混雙站位與進攻目標），經公開摘要整理",
+   "url": "https://www.badmintonth.com/articles/badminton-mixed-doubles-positions?lang=en"
+  },
+  "bwf15": {
+   "text": "BWF 三局 15 分制（2027-01-04 起）",
+   "url": "https://bwfbadminton.com/"
+  },
+  "review2025": {
+   "text": "雙打與單打時間結構的系統性回顧（2025），Frontiers in Sports and Active Living 7:1466778",
+   "url": "https://doi.org/10.3389/fspor.2025.1466778"
+  }
+ },
+ "tactics": [
+  {
+   "id": "s-serve-short-third",
+   "name_zh": "短發搶第三拍",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "serve",
+   "level": 1,
+   "goal_zh": "用短發逼對手往上打或放網，第三拍由你先進攻。",
+   "when_zh": "對手接發站得不靠前，或你想避免一開始就被殺。",
+   "steps_zh": [
+    "反拍短發，落點靠近 T 字",
+    "發完重心留在前腳掌，拍子舉在胸前",
+    "對手挑球就退後殺，放網就搶高點推或勾"
+   ],
+   "stable_zh": [
+    "過網高度比角度重要：先求不超過網帶一個拳頭",
+    "固定只發中路，等 10 球有 8 球合格再加外角",
+    "第三拍先想好兩個選項就好（高球殺、低球推）"
+   ],
+   "fallback_zh": "第三拍來不及就挑高到後場中間，重新站位。",
+   "risk_zh": "發高會被直接撲死。",
+   "drill_zh": "一籃 20 顆只練短發，網帶上方拉一條繩子，球要從繩子下面過。",
+   "test_zh": "連續 20 顆短發，16 顆以上過繩子下面且落在發球線後 30 公分內。",
+   "needs": [],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "serve_short",
+     "third_smash",
+     "third_net"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sv",
+     "X": "osr"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_s",
+      "to": "ost",
+      "say_zh": "短發到中路",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑後場",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omb",
+      "say_zh": "第三拍殺直線",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-serve-high",
+   "name_zh": "高遠發球壓底",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "serve",
+   "level": 1,
+   "goal_zh": "把對手推到底線，讓你有時間準備下一拍。",
+   "when_zh": "對手後場殺球不重，或你短發當天不穩。",
+   "steps_zh": [
+    "正手發高，頂點在對手身後",
+    "落點在底線前 30 公分、靠中間",
+    "發完退一步站中間，準備接殺或切"
+   ],
+   "stable_zh": [
+    "寧可高不要平：平的會被攔截",
+    "先只發中路，減少對手的角度",
+    "看到對手起跳就先墊步，不要先猜方向"
+   ],
+   "fallback_zh": "發得不夠深就先退半步防殺，不要衝網前。",
+   "risk_zh": "對手後場強時等於送他進攻。",
+   "drill_zh": "底線前放一條毛巾，發 20 顆看幾顆落在毛巾後面。",
+   "test_zh": "20 顆有 15 顆落在底線前 60 公分內。",
+   "needs": [],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "serve_long"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sv",
+     "X": "osr"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_l",
+      "to": "osl",
+      "say_zh": "高遠發球到底線中間",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "drop",
+      "to": "fb",
+      "say_zh": "對手切網前",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "lift",
+      "to": "orb",
+      "say_zh": "挑回反手後場",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-serve-flick",
+   "name_zh": "平快、偷後場發球",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "serve",
+   "level": 2,
+   "goal_zh": "對手習慣往前搶時，用同樣動作發到他身後。",
+   "when_zh": "對手接發重心已經壓在前腳。",
+   "steps_zh": [
+    "準備動作和短發完全一樣",
+    "最後一刻用手指發力，弧線剛好過對手舉拍的高度",
+    "落點往反手後場"
+   ],
+   "stable_zh": [
+    "一局最多用 2–3 次，靠出其不意",
+    "寧可發高一點也不要被攔截",
+    "先讓對手看到 3 次以上的短發再用"
+   ],
+   "fallback_zh": "感覺動作不自然就照常短發。",
+   "risk_zh": "弧線太低會被直接殺。",
+   "drill_zh": "和短發混著發，請搭檔在你出手後喊「短」或「長」，猜對越少越好。",
+   "test_zh": "混發 20 顆，搭檔提早猜對不超過 10 顆，且長發沒有出界。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "sv",
+     "X": "osr"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_l",
+      "to": "osl",
+      "say_zh": "同樣動作、發到反手後場",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rc",
+      "say_zh": "對手被迫高遠",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "下一拍殺空檔",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-ret-net",
+   "name_zh": "接短發放網、搶回主動",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "receive",
+   "level": 1,
+   "goal_zh": "把球放回網前，逼對手挑高，由你先進攻。",
+   "when_zh": "對手短發到中路或外角，而你能在網帶附近高度碰到球。",
+   "steps_zh": [
+    "看到短發就跨步，拍子先到",
+    "拍面輕托，球過網越低越好",
+    "放完留在前面半步，等對手挑"
+   ],
+   "stable_zh": [
+    "拍子舉在網帶高度再跨步，碰球點高就不用用力",
+    "放中間偏直線最安全，角度小但不會出界",
+    "同一場前 5 分只放網，先看對手怎麼回"
+   ],
+   "fallback_zh": "碰球點已經低於網帶一半就改挑後場。",
+   "risk_zh": "放高了會被撲。",
+   "drill_zh": "餵球者短發，你連續放網 10 顆，網前地上放呼拉圈當目標。",
+   "test_zh": "20 顆有 15 顆過網不超過一個拍頭寬。",
+   "needs": [
+    {
+     "gate": "first",
+     "value": 0.45
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "ret_short_net",
+     "net_lift_smash"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "X": "osv"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_s",
+      "to": "st",
+      "say_zh": "對手短發",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onb",
+      "say_zh": "放網到反手側",
+      "move": {
+       "A": "fc"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手被迫挑高",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omb",
+      "say_zh": "退後殺球",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-ret-push",
+   "name_zh": "接短發推兩底角",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "receive",
+   "level": 2,
+   "goal_zh": "搶高點把球平推到後場兩角，讓對手第一步就往後追。",
+   "when_zh": "短發過網偏高，或對手發完就往前站。",
+   "steps_zh": [
+    "拍子在網帶以上碰球",
+    "用手腕手指推，不揮大臂",
+    "先推反手後場，對手開始守那邊再推正手"
+   ],
+   "stable_zh": [
+    "推的高度要剛好過對手舉拍的高度",
+    "目標離邊線留 40 公分",
+    "碰球點低於網帶就不推"
+   ],
+   "fallback_zh": "碰球點不夠高就放網。",
+   "risk_zh": "推太低會被對手中場攔截。",
+   "drill_zh": "對手站中間舉拍不動，你推過他頭頂到兩底角，各 10 顆。",
+   "test_zh": "20 顆有 14 顆落在後場 1 公尺區域內。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "ret_short_push",
+     "push_rear_bh"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "X": "osv"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_s",
+      "to": "st",
+      "say_zh": "對手短發",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "orb",
+      "say_zh": "搶高點推反手後場",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rf",
+      "say_zh": "對手回球不到底",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "殺空檔",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-ret-kill",
+   "name_zh": "接發撲球搶攻",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "receive",
+   "level": 3,
+   "goal_zh": "對手短發偏高時直接撲死。",
+   "when_zh": "發球明顯高過網帶、而且你已經看出對手只發短球。",
+   "steps_zh": [
+    "站近發球線、重心在前",
+    "球一離拍就啟動，拍子已經在前面",
+    "短促下壓，打中路或身體"
+   ],
+   "stable_zh": [
+    "只撲看得清楚的高球，其他照常放網",
+    "動作要短，撲完拍子馬上收回，不碰網",
+    "每場先看 5 顆發球的高度再決定要不要撲"
+   ],
+   "fallback_zh": "慢了半拍就改推後場。",
+   "risk_zh": "站太前面會被偷後場。",
+   "drill_zh": "餵球者高低混發，你只准撲高的，低的放網。",
+   "test_zh": "高球 10 顆撲中 8 顆，低球 10 顆不誤撲 8 顆。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.85
+    },
+    {
+     "gate": "first",
+     "value": 0.28
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "net_kill"
+    ],
+    "note_zh": "接發球直接撲的次數很少（男單 60 場只有 17 次），下面的數字是整場所有網前撲球。"
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "X": "osv"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_s",
+      "to": "st",
+      "say_zh": "對手短發偏高"
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "omc",
+      "say_zh": "啟動撲向身體中路",
+      "move": {
+       "A": "fc"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-ret-long-smash",
+   "name_zh": "接高遠發球先殺直線",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "receive",
+   "level": 2,
+   "goal_zh": "對手發長球時，用直線殺球開始進攻，下一拍上網。",
+   "when_zh": "對手發長球，你能提早退到球後面。",
+   "steps_zh": [
+    "側身退到球後面",
+    "殺直線，落點離邊線 40 公分",
+    "殺完馬上往前兩步，準備網前"
+   ],
+   "stable_zh": [
+    "職業選手接長發直接殺，得分率沒有比拉高遠高，所以重點是殺完站得回來",
+    "七分力、打準，比十分力重要",
+    "退不到球後面就改拉高遠或切"
+   ],
+   "fallback_zh": "來不及就拉高遠到對角。",
+   "risk_zh": "殺完站不回中間，對手擋網就追不到。",
+   "drill_zh": "發長球→殺直線→上網碰網前的球，連續 10 組。",
+   "test_zh": "10 組裡有 8 組殺完能碰到網前球。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "chain",
+     "value": 0.6
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "ret_long_smash",
+     "ret_long_clear",
+     "smash_straight",
+     "smash_net"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "X": "osv"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_l",
+      "to": "sl",
+      "say_zh": "對手高遠發球",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omb",
+      "say_zh": "殺直線",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "ff",
+      "say_zh": "對手擋網",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onf",
+      "say_zh": "上網接著打",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-four-corners",
+   "name_zh": "四方球（拉開四個角）",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rally",
+   "level": 1,
+   "goal_zh": "把球打到四個角，讓對手每一拍都要跑最遠。",
+   "when_zh": "對手速度或體力比你差，或你還沒看出他的弱點。",
+   "steps_zh": [
+    "後場來球先打高遠或切到對角",
+    "網前來球挑或放到離對手最遠的角",
+    "每一拍打完都先回中間再等下一拍"
+   ],
+   "stable_zh": [
+    "落點離線留 50 公分，靠次數不靠一球得分",
+    "自己先墊步再啟動，不搶著猜",
+    "連續 6 拍不失誤，比打出一顆漂亮球重要"
+   ],
+   "fallback_zh": "自己位置亂了就打高遠到中間後場。",
+   "risk_zh": "打得不夠深等於把球送給對手殺。",
+   "drill_zh": "固定路線四角跑動：餵球者隨機四角，你都回到同一個角，每組 20 拍。",
+   "test_zh": "20 拍的四角練習，失誤不超過 3 次。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.4
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "front_rear",
+     "bh_rear_fh_front"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rf",
+      "say_zh": "對手高遠",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orb",
+      "say_zh": "高遠到反手後場",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "drop",
+      "to": "ff",
+      "say_zh": "對手切網前",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onf",
+      "say_zh": "放網到最遠的角",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rb",
+      "say_zh": "對手挑球",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drop",
+      "to": "onf",
+      "say_zh": "再切網前",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-bh-rear-fh-front",
+   "name_zh": "壓反手後場、再打正手網前",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rally",
+   "level": 2,
+   "goal_zh": "先把對手逼到反手後場，再打他最遠的正手網前。",
+   "when_zh": "對手反手後場回球不到底，或繞頭後回位慢。",
+   "steps_zh": [
+    "用高遠或推球壓反手後場",
+    "看對手回球變短",
+    "切或放到正手網前"
+   ],
+   "stable_zh": [
+    "第一拍一定要夠深，不夠深就再壓一次",
+    "職業選手用這條路線的得分率大約五成：它是用來逼出短球，不是一打就得分",
+    "切球過網高度寧可高一點，也不要掛網"
+   ],
+   "fallback_zh": "對手回得夠深就再壓一拍反手，不急著變線。",
+   "risk_zh": "第一拍太短，對手繞頭殺直線。",
+   "drill_zh": "餵球到你後場，連續「壓反手→切對角網前」10 組。",
+   "test_zh": "10 組有 7 組第一拍落在後場 1 公尺內。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "rearbh",
+     "value": 0.5
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "bh_rear_fh_front",
+     "bh_rear_repeat"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rb",
+      "say_zh": "對手高遠",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orb",
+      "say_zh": "高遠壓反手底線",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rc",
+      "say_zh": "對手回球不到底",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drop",
+      "to": "onf",
+      "say_zh": "切正手網前",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-repeat",
+   "name_zh": "重複落點",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rally",
+   "level": 2,
+   "goal_zh": "連續打同一點，抓對手急著回中間的重心。",
+   "when_zh": "對手打完就急著跑回中間。",
+   "steps_zh": [
+    "第一拍把對手拉到一個角",
+    "看他重心已經往中間",
+    "下一拍再打同一個角"
+   ],
+   "stable_zh": [
+    "後場重複比網前重複安全：職業男單連兩拍打同一個網前角，得分率低於五成",
+    "只在看到對手身體已經轉走時用",
+    "重複兩次就換，不要變成習慣"
+   ],
+   "fallback_zh": "對手沒急著回中間就打對角。",
+   "risk_zh": "對手看穿後等在那裡。",
+   "drill_zh": "兩人對打，指定你至少每 5 拍重複一次落點。",
+   "test_zh": "10 次重複有 6 次讓對手停頓或回頭。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.38
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "bh_rear_repeat",
+     "front_repeat"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rc",
+      "say_zh": "對手高遠",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orb",
+      "say_zh": "壓反手後場",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rf",
+      "say_zh": "對手回高遠、急著回中間",
+      "move": {
+       "X": "ofc"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orb",
+      "say_zh": "再打同一角",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-tempo",
+   "name_zh": "節奏變化與假動作",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rally",
+   "level": 3,
+   "goal_zh": "同樣的準備動作打出快慢不同的球，讓對手第一步踏錯。",
+   "when_zh": "對手啟動很快、常常先猜。",
+   "steps_zh": [
+    "後場固定同一個舉拍動作",
+    "快：點扣或平高；慢：切或軟切",
+    "網前先停一下再推或勾"
+   ],
+   "stable_zh": [
+    "先把兩種球打到一樣穩，再談隱藏",
+    "每 5 拍變一次就夠",
+    "對手沒先動時，假動作沒有用處"
+   ],
+   "fallback_zh": "動作做不出來就老實打落點。",
+   "risk_zh": "停太久，球掉低了反而被動。",
+   "drill_zh": "錄影：同一個角度拍 10 顆殺、10 顆切，暫停在擊球前，看自己分不分得出來。",
+   "test_zh": "擊球前 0.1 秒的畫面，朋友 20 張猜對不超過 12 張。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.85
+    },
+    {
+     "gate": "chain",
+     "value": 0.85
+    },
+    {
+     "gate": "contact",
+     "value": 0.15
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "drop_smash",
+     "smash_cross"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drop",
+      "to": "onb",
+      "say_zh": "殺球的動作、切直線",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手勉強挑起",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "同樣動作殺對角",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-high-reset",
+   "name_zh": "高遠球重整",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rally",
+   "level": 1,
+   "goal_zh": "位置亂的時候，用又高又深的球換時間。",
+   "when_zh": "你被拉開、重心還沒回來。",
+   "steps_zh": [
+    "打高、打深、打中間",
+    "打完先回中間，不看球落點好不好",
+    "對手殺就擋網，不硬拚"
+   ],
+   "stable_zh": [
+    "高度優先，讓自己有時間走回中間",
+    "打中間後場，對手角度最小",
+    "職業單打的高遠球得分率低於五成：這是救命球，不是進攻球，用完要找機會轉回來"
+   ],
+   "fallback_zh": "連打高的力量都沒有，就切網前中間。",
+   "risk_zh": "一直只打高遠，會一直被殺。",
+   "drill_zh": "兩邊對拉高遠 30 拍，中途喊「回」就一定要踩到中間。",
+   "test_zh": "30 拍有 24 拍落在後場 1 公尺內。",
+   "needs": [],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "clear",
+     "clear_straight",
+     "clear_cross"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "mf",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "push",
+      "to": "rb",
+      "say_zh": "對手推到你後場",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orc",
+      "say_zh": "高遠打深、打中間",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "mf",
+      "say_zh": "對手殺球",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onb",
+      "say_zh": "擋網",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-lefty",
+   "name_zh": "對左手持拍的調整",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rally",
+   "level": 2,
+   "goal_zh": "把你平常打反手的球路左右對調。",
+   "when_zh": "對手左手持拍。",
+   "steps_zh": [
+    "他的反手在你的左前方：壓後場改打那一邊",
+    "殺球先打直線加追身，避開他的正手抽球",
+    "接發球、發球的外角左右也要換"
+   ],
+   "stable_zh": [
+    "熱身時就唸一次「反手在左邊」",
+    "前 3 分只用一個調整：後場壓他反手",
+    "別硬改自己的步法，只改落點"
+   ],
+   "fallback_zh": "混亂時打中路，中路對左右手都有效。",
+   "risk_zh": "照習慣打，會一直餵他的正手。",
+   "drill_zh": "找左手球友打半場，只准打他反手後場。",
+   "test_zh": "20 拍有 14 拍真的打到他的反手側。",
+   "needs": [],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rf",
+      "say_zh": "左手對手高遠",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orb",
+      "say_zh": "壓他的反手（在你的左前方）",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rc",
+      "say_zh": "回球變短",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "殺另一邊",
+      "move": {
+       "A": "base"
+      }
+     }
+    ],
+    "opp_left": true
+   }
+  },
+  {
+   "id": "s-smash-straight-net",
+   "name_zh": "殺直線、上網",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rear",
+   "level": 2,
+   "goal_zh": "殺直線逼對手擋網，你跟著上網搶高點。",
+   "when_zh": "對手挑球不到底，而且你在球後面。",
+   "steps_zh": [
+    "殺直線，離邊線 40 公分",
+    "落地那隻腳直接蹬往前",
+    "對手擋直線就推對角，擋對角就放網"
+   ],
+   "stable_zh": [
+    "殺七分力，留三分力上網",
+    "殺完能上網的球才殺：職業選手殺球後變成自己挑球時，得分率掉到五成以下",
+    "接球點在身體前面才殺，後面就切"
+   ],
+   "fallback_zh": "退不到球後面就切直線。",
+   "risk_zh": "殺完停在後場，網前全空。",
+   "drill_zh": "殺直線→上網碰網前球→退回，連續 10 組，分兩輪。",
+   "test_zh": "10 組有 8 組在球掉到網帶一半以前碰到。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    },
+    {
+     "gate": "chain",
+     "value": 0.7
+    },
+    {
+     "gate": "contact",
+     "value": 0.1
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "smash_straight",
+     "smash_net",
+     "smash_kill",
+     "smash_lift"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑球不到底",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omb",
+      "say_zh": "殺直線",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "ff",
+      "say_zh": "對手擋直線",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "orf",
+      "say_zh": "上網推對角",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-smash-cross",
+   "name_zh": "殺對角打空檔",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rear",
+   "level": 3,
+   "goal_zh": "對手重心往直線靠時，殺對角。",
+   "when_zh": "已經殺過幾次直線，對手開始先往直線移。",
+   "steps_zh": [
+    "同樣的準備動作",
+    "擊球點再前面一點，轉拍面打對角",
+    "殺完往對角那側的網前補位"
+   ],
+   "stable_zh": [
+    "一定先用直線殺建立習慣，再用對角",
+    "從中間偏邊的位置殺對角比底角容易站回來",
+    "對角要打得更陡，平的會被抽直線"
+   ],
+   "fallback_zh": "沒把握就殺中路或直線。",
+   "risk_zh": "被抽直線時，你離得最遠。",
+   "drill_zh": "後場殺球兩顆直線、一顆對角，循環 10 輪。",
+   "test_zh": "10 顆對角有 7 顆落在界內、而且過網後往下走。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "chain",
+     "value": 0.85
+    },
+    {
+     "gate": "contact",
+     "value": 0.15
+    },
+    {
+     "gate": "first",
+     "value": 0.32
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "smash_cross",
+     "smash_straight"
+    ],
+    "note_zh": "殺對角得分率最高，也可能是因為職業選手只在對手露出空檔時才殺對角。"
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑球",
+      "move": {
+       "X": "omb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "殺對角空檔",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "fb",
+      "say_zh": "對手勉強擋",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "orb",
+      "say_zh": "上網推後場",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-smash-body",
+   "name_zh": "殺追身",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rear",
+   "level": 2,
+   "goal_zh": "打對手持拍手的腋下，讓他手伸不開。",
+   "when_zh": "對手防守站得低又寬、兩邊都守得很好。",
+   "steps_zh": [
+    "瞄準持拍手那側的腰到肩",
+    "殺平一點、快一點",
+    "下一拍等半高球往下壓"
+   ],
+   "stable_zh": [
+    "目標大、不會出界，累的時候也能用",
+    "和殺邊線交替，才有效果",
+    "職業女單殺中路、追身的得分率約五成，不如殺兩側；當變化用，不當主力"
+   ],
+   "fallback_zh": "力量不夠就殺中路兩腿之間。",
+   "risk_zh": "打得太高，會被直接抽回來。",
+   "drill_zh": "對手站著防守，殺他的右腰 20 顆。",
+   "test_zh": "20 顆有 14 顆逼對手用反拍勉強擋。",
+   "needs": [
+    {
+     "gate": "chain",
+     "value": 0.6
+    },
+    {
+     "gate": "contact",
+     "value": 0.1
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "smash_body",
+     "smash_smash"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "殺追身",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mc",
+      "say_zh": "對手勉強擋出半高球",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "往下壓空檔",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-smash-drop-mix",
+   "name_zh": "殺吊結合",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rear",
+   "level": 2,
+   "goal_zh": "殺和吊用同樣的動作，讓對手不敢站太前或太後。",
+   "when_zh": "對手防守站得固定、第一步很慢。",
+   "steps_zh": [
+    "先殺兩次直線",
+    "同樣動作改切對角或直線網前",
+    "對手挑起來再殺"
+   ],
+   "stable_zh": [
+    "比例先抓 6 成殺、4 成吊",
+    "吊球目標放在發球線前後，不求貼網",
+    "下一拍一定往前走，吊完不上網等於白吊"
+   ],
+   "fallback_zh": "動作來不及就切中間網前。",
+   "risk_zh": "吊高了會被撲。",
+   "drill_zh": "搭檔在前場隨機喊「殺」「吊」，你在舉拍後才聽到。",
+   "test_zh": "20 顆有 16 顆照喊的打出、而且過網。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "chain",
+     "value": 0.7
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "drop",
+     "drop_smash",
+     "drop_cross",
+     "net_lift_drop"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rb",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drop",
+      "to": "onb",
+      "say_zh": "同樣動作切對角",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑起",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omb",
+      "say_zh": "這次殺直線",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-attack-clear",
+   "name_zh": "平高球突擊底線",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "rear",
+   "level": 2,
+   "goal_zh": "對手往前靠時，用快而平的高遠打他身後。",
+   "when_zh": "對手為了防切吊，站位偏前。",
+   "steps_zh": [
+    "準備動作和殺球一樣",
+    "弧線剛好過他舉拍的高度",
+    "優先打反手後場"
+   ],
+   "stable_zh": [
+    "第一優先是不被攔截，寧可高 30 公分",
+    "對手站中間偏後時就不用",
+    "下一拍等短球殺，不要再拉"
+   ],
+   "fallback_zh": "看不出他的站位就打一般高遠。",
+   "risk_zh": "太平會被直接攔截殺。",
+   "drill_zh": "對手站在中場舉拍，你要越過他打到底線。",
+   "test_zh": "20 顆有 15 顆沒被碰到、而且落在界內。",
+   "needs": [
+    {
+     "gate": "chain",
+     "value": 0.7
+    },
+    {
+     "gate": "split",
+     "value": 0.7
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "clear_smash",
+     "bh_rear_repeat"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "ofc"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑完停在前面",
+      "move": {
+       "X": "ofc"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orb",
+      "say_zh": "平高打身後的反手底線",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rc",
+      "say_zh": "對手勉強回球",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "殺短球",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-net-control",
+   "name_zh": "控網搶攻（放網逼挑、退後殺）",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "front",
+   "level": 1,
+   "goal_zh": "把網前放低，對手只能挑，你退後殺。",
+   "when_zh": "你能在網帶附近高度碰到球。",
+   "steps_zh": [
+    "搶高點放網",
+    "停在網前半步，等他挑",
+    "退後側身，殺或切，不要又打高遠"
+   ],
+   "stable_zh": [
+    "逼到挑球後一定要往下打：職業男單這時殺球的得分率約五成五，打高遠只剩約四成一",
+    "放網求低不求貼",
+    "退後用併步，先轉身再退"
+   ],
+   "fallback_zh": "碰球點低就挑後場。",
+   "risk_zh": "放完就退，對手再放一次你追不到。",
+   "drill_zh": "「放網→退後殺」十組，中間不休息。",
+   "test_zh": "10 組有 7 組殺球在身體前面擊中。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.38
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "net_lift_smash",
+     "net_lift_drop",
+     "net_lift_clear"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drop",
+      "to": "ff",
+      "say_zh": "對手切網前",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onb",
+      "say_zh": "搶高點放網",
+      "move": {
+       "A": "fc"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rb",
+      "say_zh": "對手只能挑",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "退後殺球",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-net-cross",
+   "name_zh": "網前勾對角",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "front",
+   "level": 2,
+   "goal_zh": "對手守直線網前時，把球勾到另一邊。",
+   "when_zh": "對手已經衝到你正前方的網前。",
+   "steps_zh": [
+    "先做放直線的動作",
+    "轉手腕，拍面帶到對角",
+    "球沿著網走，過網越低越好"
+   ],
+   "stable_zh": [
+    "碰球點在網帶高度才勾，低了容易掛網",
+    "對手沒衝上來就不用勾",
+    "目標是中間偏對角，不是角落"
+   ],
+   "fallback_zh": "碰球點低就挑後場。",
+   "risk_zh": "勾高了會被撲。",
+   "drill_zh": "對手固定站直線網前，你勾對角 20 顆。",
+   "test_zh": "20 顆有 13 顆過網、而且不高於網帶 20 公分。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    },
+    {
+     "gate": "valgus",
+     "value": 1.0
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "net_cross"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "ff",
+      "say_zh": "對手放網、人也跟上來",
+      "move": {
+       "X": "onb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onf",
+      "say_zh": "勾對角",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手勉強挑起",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omb",
+      "say_zh": "殺空檔",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-net-push",
+   "name_zh": "網前推後場底角",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "front",
+   "level": 2,
+   "goal_zh": "對手等著和你鬥網時，把球推到後場。",
+   "when_zh": "你碰球點高於網帶，而對手重心往前。",
+   "steps_zh": [
+    "先做放網的動作",
+    "用手指推，平而快",
+    "推反手後場優先"
+   ],
+   "stable_zh": [
+    "職業選手推後場的得分率約五成五到五成九，是網前很划算的選擇，但前提是碰球點夠高",
+    "高度剛好過他伸直的拍子",
+    "推完站回中間偏後，等他的短球"
+   ],
+   "fallback_zh": "碰球點低於網帶就挑高，不要硬推。",
+   "risk_zh": "推低了會被中場攔截。",
+   "drill_zh": "餵球到網前，喊「放」或「推」再出手。",
+   "test_zh": "20 顆有 14 顆落在後場 1 公尺內。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "push_rear_bh",
+     "push_rear_fh",
+     "net_kill"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "fb",
+      "say_zh": "對手放網",
+      "move": {
+       "X": "ofc"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "orb",
+      "say_zh": "推反手後場",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rf",
+      "say_zh": "對手回球短",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "殺空檔",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-drive-fast",
+   "name_zh": "平抽快攻",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "mid",
+   "level": 3,
+   "goal_zh": "用平快球壓縮對手時間，逼出半高球。",
+   "when_zh": "對手反應慢、或反拍抽球弱。",
+   "steps_zh": [
+    "站前一點，拍子舉在胸前",
+    "抽向身體或反手側",
+    "一有半高球就往前壓"
+   ],
+   "stable_zh": [
+    "小動作、快回拍，不追求力量",
+    "單打場地大：抽 3 拍還沒佔優勢就改打深",
+    "職業男單連續平抽的得分率低於五成，只在對手明顯不擅長時用"
+   ],
+   "fallback_zh": "跟不上就擋網前。",
+   "risk_zh": "對手一擋網，你就要往前追。",
+   "drill_zh": "兩人中場對抽 20 拍，不能後退。",
+   "test_zh": "連續 20 拍失誤不超過 2 次。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.9
+    },
+    {
+     "gate": "first",
+     "value": 0.28
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "drive_exchange",
+     "def_drive"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mb",
+      "say_zh": "對手平抽",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drive",
+      "to": "omb",
+      "say_zh": "抽向反手側",
+      "move": {
+       "A": "mc"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mc",
+      "say_zh": "回球變高",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "omf",
+      "say_zh": "往前壓空檔",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-def-block",
+   "name_zh": "接殺擋網",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "defence",
+   "level": 1,
+   "goal_zh": "把殺球輕輕擋到網前，讓殺完的對手往前跑。",
+   "when_zh": "對手從後場殺球，站位還在後面。",
+   "steps_zh": [
+    "站低、拍子在身體前",
+    "拍面朝上一點，不揮拍",
+    "擋完往前走一步"
+   ],
+   "stable_zh": [
+    "先只擋直線：路線短、最不會失誤",
+    "手放鬆，靠球自己的速度",
+    "擋完跟著往前一步，職業選手擋完自己再上網，得分率從四成六回到五成"
+   ],
+   "fallback_zh": "碰球點太低就挑高。",
+   "risk_zh": "擋高了會被撲。",
+   "drill_zh": "搭檔站中場往下餵快球，你連續擋 20 顆。",
+   "test_zh": "20 顆有 15 顆落在對方發球線前。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.38
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "block",
+     "block_straight",
+     "block_net",
+     "def_lift"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "orc"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "mf",
+      "say_zh": "對手殺球",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onb",
+      "say_zh": "擋直線網前",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手跑上來挑",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "換你進攻",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-def-cross",
+   "name_zh": "接殺勾對角反擊",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "defence",
+   "level": 3,
+   "goal_zh": "對手殺完往直線網前衝，你擋對角。",
+   "when_zh": "對手每次殺完都衝直線網前。",
+   "steps_zh": [
+    "先擋直線兩三次讓他習慣",
+    "拍面多轉一點，擋到對角網前",
+    "馬上準備他勉強挑起的球"
+   ],
+   "stable_zh": [
+    "先會擋直線再練對角",
+    "只在你站得穩、球在身體前面時用",
+    "職業選手擋對角沒有比擋直線好，價值在變化"
+   ],
+   "fallback_zh": "不穩就擋直線。",
+   "risk_zh": "高一點就變成送分。",
+   "drill_zh": "殺球餵球，喊「直」「對」再擋。",
+   "test_zh": "20 顆有 12 顆落在對角發球線前。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.85
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "block_cross",
+     "block_straight"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "orb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "mb",
+      "say_zh": "對手殺球後衝直線網前",
+      "move": {
+       "X": "onf"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onb",
+      "say_zh": "擋對角",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手轉身勉強挑",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "殺空檔",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-def-drive",
+   "name_zh": "接殺平抽反擊",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "defence",
+   "level": 3,
+   "goal_zh": "殺球偏平時，直接抽回去，不給對手第二次殺。",
+   "when_zh": "對手殺球沒有往下壓，或站在你正前方。",
+   "steps_zh": [
+    "拍子架在身體前",
+    "迎前一點點，短促抽直線",
+    "抽完往前佔中場"
+   ],
+   "stable_zh": [
+    "只抽胸口高度的球，低的照擋",
+    "抽身體方向，不抽邊線",
+    "反拍架拍，兩邊都來得及"
+   ],
+   "fallback_zh": "球低就擋網。",
+   "risk_zh": "抽高了會被再殺一次。",
+   "drill_zh": "搭檔殺半力，你抽回他身上 20 顆。",
+   "test_zh": "20 顆有 13 顆過網後還是平的。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.9
+    },
+    {
+     "gate": "first",
+     "value": 0.28
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "def_drive",
+     "block"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "orc"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "mc",
+      "say_zh": "殺球偏平",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drive",
+      "to": "omc",
+      "say_zh": "抽回身體",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mf",
+      "say_zh": "對手勉強回",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "orb",
+      "say_zh": "推後場空檔",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-def-lift-move",
+   "name_zh": "防守挑底、讓對手移動著殺",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "defence",
+   "level": 2,
+   "goal_zh": "每次都挑到離對手最遠的底角，讓他殺得越來越沒力。",
+   "when_zh": "對手殺球重，但回位慢或體力差。",
+   "steps_zh": [
+    "挑高、挑深",
+    "從他剛殺完的角，挑到另一個底角",
+    "他殺完你就擋網，讓他再跑前面"
+   ],
+   "stable_zh": [
+    "深度比角度重要，挑不到底就不要用",
+    "職業男單接殺直接挑後場的得分率只有約四成：能擋網就先擋網",
+    "連挑兩次還沒轉回來，就改擋網"
+   ],
+   "fallback_zh": "沒力挑深就擋網。",
+   "risk_zh": "挑短等於請他再殺。",
+   "drill_zh": "餵殺球，你交替挑兩個底角。",
+   "test_zh": "20 顆有 14 顆落在後場 1 公尺內。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "def_lift",
+     "block"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "orf"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "mf",
+      "say_zh": "對手殺球",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "lift",
+      "to": "orb",
+      "say_zh": "挑到另一個底角",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "mb",
+      "say_zh": "移動中的殺球變軟",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onf",
+      "say_zh": "擋網到最遠的角",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-rear-bh-escape",
+   "name_zh": "反手後場被壓時脫身",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "defence",
+   "level": 2,
+   "goal_zh": "被壓到反手後場時，先把球弄到安全的地方。",
+   "when_zh": "來不及繞頭、只能用反手。",
+   "steps_zh": [
+    "能繞頭就繞頭",
+    "來不及：反手切直線網前，或反手高遠打直線",
+    "打完先回中間偏前"
+   ],
+   "stable_zh": [
+    "反手切直線比反手高遠穩，先練切",
+    "目標放中間偏直線，不要勾小角度",
+    "職業右手男單在後場左側只有約 14% 用反手：腳先到，問題就少一半"
+   ],
+   "fallback_zh": "真的碰不到底，就平抽到對手身體。",
+   "risk_zh": "反手高遠打不到底，會被直接殺。",
+   "drill_zh": "餵球到反手後場，前 10 顆繞頭，後 10 顆反手切直線。",
+   "test_zh": "20 顆有 15 顆過網、而且落在界內。",
+   "needs": [
+    {
+     "gate": "rearbh",
+     "value": 0.5
+    },
+    {
+     "gate": "first",
+     "value": 0.38
+    }
+   ],
+   "evidence": {
+    "grade": "data",
+    "keys": [
+     "rear_drive"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "base",
+     "X": "obase"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "push",
+      "to": "rb",
+      "say_zh": "對手壓反手後場",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drop",
+      "to": "onf",
+      "say_zh": "反手切直線網前",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "fb",
+      "say_zh": "對手放網",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "lift",
+      "to": "orb",
+      "say_zh": "挑深重整",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "s-score",
+   "name_zh": "單打比分管理",
+   "disciplines": [
+    "ms",
+    "ws"
+   ],
+   "phase": "score",
+   "level": 1,
+   "goal_zh": "不同比分用不同風險，關鍵分只打有把握的球。",
+   "when_zh": "每一局的開頭、間歇前後、最後 3 分。",
+   "steps_zh": [
+    "開局 5 分：試對手四個角，記住哪一角回得差",
+    "領先：多拍、打深，讓對手冒險",
+    "落後：先守住發接發，不要一球求勝"
+   ],
+   "stable_zh": [
+    "事先選好一套「關鍵分組合」：一種發球＋一個落點",
+    "每分之間固定動作：走到底線、深呼吸、說出下一分的發球",
+    "連丟 3 分就只打安全球，連續兩分"
+   ],
+   "fallback_zh": "不知道打什麼，就高遠打中間後場。",
+   "risk_zh": "領先時突然變保守到不敢打深，反而被追。",
+   "drill_zh": "練習賽從 12:12 開始打，三局都這樣打。",
+   "test_zh": "練習賽最後 5 分的非受迫失誤不超過 2 次。",
+   "needs": [],
+   "evidence": {
+    "grade": "coaching",
+    "note_zh": "2027-01-04 起國際賽改成三局 15 分（14 平要贏 2 分，最多 21 分，8 分間歇），開局落後更難追，前 5 分更重要。地方賽事用哪種分制，看該場規程。",
+    "sources": [
+     "bwf15"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sv",
+     "X": "osr"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_s",
+      "to": "ost",
+      "say_zh": "關鍵分：最穩的短發",
+      "move": {
+       "A": "base"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑球",
+      "move": {
+       "X": "obase"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orb",
+      "say_zh": "最熟的落點",
+      "move": {
+       "A": "base"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-serve-t",
+   "name_zh": "短發中路、自己封網",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "serve",
+   "level": 1,
+   "goal_zh": "短發到 T 字，讓對手角度最小，發球的人自己封網前。",
+   "when_zh": "每一分的預設發球。",
+   "steps_zh": [
+    "反拍短發到中間 T 字",
+    "發完拍子馬上舉起、站前面",
+    "搭檔站後面中間，守推後場的球"
+   ],
+   "stable_zh": [
+    "職業男雙大約五成五發內角、三成七發中間，發外角不到一成：先把內側練到最穩",
+    "過網高度用網帶上一個拳頭當標準",
+    "發完不要退，退了等於放棄第三拍"
+   ],
+   "fallback_zh": "感覺會發高，就放慢動作、只求低。",
+   "risk_zh": "發高直接被撲。",
+   "drill_zh": "兩人一組：一人發、一人只准撲，被撲到就算失敗，各 20 顆。",
+   "test_zh": "20 顆被撲不超過 4 顆。",
+   "roles_zh": "發球的人封網前左右，搭檔負責後場全部。",
+   "needs": [],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "20 場職業男雙：短發落點內側 55.5%、中間 37.1%、外側 7.3%。",
+    "sources": [
+     "zhu2023"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sv",
+     "B": "back",
+     "X": "osr",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_s",
+      "to": "ost",
+      "say_zh": "短發 T 字",
+      "move": {
+       "A": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "push",
+      "to": "rc",
+      "say_zh": "對手推後場",
+      "move": {
+       "X": "ofront"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "搭檔殺中路",
+      "move": {
+       "A": "front",
+       "B": "back",
+       "X": "odf",
+       "Y": "odb"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-serve-wide",
+   "name_zh": "短發外角拉開",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "serve",
+   "level": 2,
+   "goal_zh": "偶爾發外角，把接發的人拉到邊線。",
+   "when_zh": "對手接發站得太靠中間。",
+   "steps_zh": [
+    "同樣動作，落點到邊線內 20 公分",
+    "發完封直線",
+    "搭檔往對角後場移半步"
+   ],
+   "stable_zh": [
+    "一場 5 次以內",
+    "先跟搭檔講好暗號，他才知道要補哪邊",
+    "對手反手側的外角優先"
+   ],
+   "fallback_zh": "沒講好暗號就發中路。",
+   "risk_zh": "對手推直線，後場會空。",
+   "drill_zh": "發外角 20 顆，搭檔同時練補位。",
+   "test_zh": "20 顆有 14 顆在界內、而且沒被撲。",
+   "roles_zh": "發的人封直線，搭檔守對角後場。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "職業男雙發外側只有 7.3%：這是變化球，不是主力。",
+    "sources": [
+     "zhu2023"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sv",
+     "B": "back",
+     "X": "osr",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_s",
+      "to": "osw",
+      "say_zh": "短發外角",
+      "move": {
+       "A": "fb",
+       "B": "back"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rb",
+      "say_zh": "對手被拉到邊線、挑球",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "殺兩人中間",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-serve-flick",
+   "name_zh": "偷後場發球",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "serve",
+   "level": 2,
+   "goal_zh": "對手一直往前壓時，發到他身後。",
+   "when_zh": "接發的人站到貼近發球線，或撲過你兩次。",
+   "steps_zh": [
+    "動作和短發一樣",
+    "手指加力，弧線過他的拍頭",
+    "發完兩人馬上左右平行站，準備防守"
+   ],
+   "stable_zh": [
+    "每局 2–3 次，讓對手不敢只往前",
+    "先跟搭檔打暗號",
+    "落點在雙打後發球線前 30 公分"
+   ],
+   "fallback_zh": "沒把握就短發。",
+   "risk_zh": "弧線低會被直接殺。",
+   "drill_zh": "短發 4 顆混 1 顆偷後場，5 輪。",
+   "test_zh": "偷後場 10 顆有 8 顆過拍頭、而且沒出界。",
+   "roles_zh": "發完立刻平行站：發的人退回自己那一側。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "sv",
+     "B": "back",
+     "X": "osr",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_l",
+      "to": "osl",
+      "say_zh": "同樣動作、發到身後",
+      "move": {
+       "A": "df",
+       "B": "db"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rc",
+      "say_zh": "對手勉強打高",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "換我們進攻",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-ret-body",
+   "name_zh": "接發推追身、壓中路",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "receive",
+   "level": 2,
+   "goal_zh": "接發直接推向發球者的身體或他們兩人中間。",
+   "when_zh": "對手短發，你能在網帶高度以上碰到球。",
+   "steps_zh": [
+    "站近發球線，拍子舉高",
+    "球過網就往前迎",
+    "推向發球者持拍手的肩膀"
+   ],
+   "stable_zh": [
+    "推平、推快，不求角度",
+    "推完停在前面封網，不要退",
+    "對手發得低就改放中間網前"
+   ],
+   "fallback_zh": "碰球點低就放網或推半場。",
+   "risk_zh": "推太高，第三拍會被殺。",
+   "drill_zh": "餵短發，你推向站在發球位置的人，20 顆。",
+   "test_zh": "20 顆有 14 顆逼他用反拍勉強擋。",
+   "roles_zh": "接發的人留在前面，搭檔補後場。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.33
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "職業男雙接發約 83.6% 打向中間那幾區，只有 16.4% 打底角。",
+    "sources": [
+     "zhu2023"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "B": "back",
+     "X": "osv",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_s",
+      "to": "st",
+      "say_zh": "對手短發",
+      "move": {
+       "X": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "ofront",
+      "say_zh": "推發球者身體",
+      "move": {
+       "A": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mc",
+      "say_zh": "對手勉強擋出半高球",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "omc",
+      "say_zh": "網前往下壓",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-ret-half",
+   "name_zh": "接發推半場",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "receive",
+   "level": 2,
+   "goal_zh": "把球推到前後兩人之間的邊線，讓他們猶豫誰接。",
+   "when_zh": "對手發完一前一後站。",
+   "steps_zh": [
+    "拍面輕推，速度不快",
+    "落在邊線、前後場的中間",
+    "推完往那一側封網"
+   ],
+   "stable_zh": [
+    "力量小、高度低，比推底角更不容易失誤",
+    "優先打反手側的邊線",
+    "讓球過網後往下掉"
+   ],
+   "fallback_zh": "沒把握就放中間網前。",
+   "risk_zh": "推太重，後場的人就能抽。",
+   "drill_zh": "在邊線中段放目標，20 顆。",
+   "test_zh": "20 顆有 14 顆落在目標 60 公分內。",
+   "roles_zh": "接發的人往推的那一側封網，搭檔留在後面。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "B": "back",
+     "X": "osv",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_s",
+      "to": "st",
+      "say_zh": "對手短發",
+      "move": {
+       "X": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "ohb",
+      "say_zh": "推反手側半場邊線",
+      "move": {
+       "A": "fb"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "後場的人被迫往下撈",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "我們進攻",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-ret-net",
+   "name_zh": "接發放網搶前場",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "receive",
+   "level": 1,
+   "goal_zh": "放網到發球者的旁邊，逼他挑高。",
+   "when_zh": "短發低、你碰球點剛好在網帶附近。",
+   "steps_zh": [
+    "拍子先到，輕輕放過去",
+    "放到離發球者最遠的網前",
+    "留在前面，等他挑或撲他的回放"
+   ],
+   "stable_zh": [
+    "放中間偏邊，不要貼邊線",
+    "碰球點越高越不需要動作",
+    "放完拍子馬上舉回來"
+   ],
+   "fallback_zh": "太低就挑高、兩人平行站防守。",
+   "risk_zh": "放高會被撲。",
+   "drill_zh": "發球者發完可以撲，你要放到他撲不到。",
+   "test_zh": "20 顆被撲不超過 5 顆。",
+   "roles_zh": "接發的人留前面。",
+   "needs": [],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "B": "back",
+     "X": "osv",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_s",
+      "to": "st",
+      "say_zh": "對手短發",
+      "move": {
+       "X": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onb",
+      "say_zh": "放到離他最遠的網前",
+      "move": {
+       "A": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "搭檔殺中路",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-ret-corner",
+   "name_zh": "接發推後場反手底角",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "receive",
+   "level": 3,
+   "goal_zh": "短發偏高時，推到後面那個人的反手底角。",
+   "when_zh": "後面的人站得太中間，或反手弱。",
+   "steps_zh": [
+    "碰球點要在網帶以上",
+    "平推過前面的人",
+    "推完兩人保持前後站"
+   ],
+   "stable_zh": [
+    "底角出界風險高，比例控制在接發的兩成以內",
+    "目標離底線 40 公分",
+    "看到後面的人往反手移，就改打中路"
+   ],
+   "fallback_zh": "改推中路。",
+   "risk_zh": "推低會被前面的人攔下。",
+   "drill_zh": "搭檔站前場舉拍，你推過他到反手底角 20 顆。",
+   "test_zh": "20 顆有 12 顆落在後場 1 公尺內。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "職業男雙接發打底角只占約 16.4%。",
+    "sources": [
+     "zhu2023"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "B": "back",
+     "X": "osv",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_s",
+      "to": "st",
+      "say_zh": "短發偏高",
+      "move": {
+       "X": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "orb",
+      "say_zh": "推反手底角",
+      "move": {
+       "A": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "clear",
+      "to": "rc",
+      "say_zh": "反手回球不到底",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "殺挑球者那一側",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-third",
+   "name_zh": "第三拍封網",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "serve",
+   "level": 2,
+   "goal_zh": "發完球自己攔下對手的接發。",
+   "when_zh": "對手接發習慣打中路或直線。",
+   "steps_zh": [
+    "發完拍子舉在網帶高度",
+    "先守中路，再看手腕猜直線",
+    "攔到就往下壓或輕放"
+   ],
+   "stable_zh": [
+    "先決定只守一邊加中路，另一邊交給搭檔",
+    "拍子不揮，擋下去就好",
+    "攔不到就讓給搭檔，不要伸手碰一下"
+   ],
+   "fallback_zh": "攔不到就放給後面的人。",
+   "risk_zh": "伸手碰到、卻回得高，比不碰更糟。",
+   "drill_zh": "搭檔接發只打中路或直線，你攔 20 顆。",
+   "test_zh": "中路的球 10 顆攔到 5 顆。",
+   "roles_zh": "發球的人封網，搭檔守他封不到的那一邊。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.28
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "職業男雙第三拍攔到的比例平均不到 25%，最好的選手也只有約 43%：攔不到是正常的。對手回中路時，攔到的勝算約是平常的 1.5 倍。",
+    "sources": [
+     "zhu2023"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sv",
+     "B": "back",
+     "X": "osr",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_s",
+      "to": "ost",
+      "say_zh": "短發中路",
+      "move": {
+       "A": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "push",
+      "to": "fc",
+      "say_zh": "對手推中路",
+      "move": {
+       "X": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "omc",
+      "say_zh": "第三拍攔下往前壓",
+      "move": {
+       "A": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-fourth",
+   "name_zh": "第四拍搶攻",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "receive",
+   "level": 2,
+   "goal_zh": "接發之後，馬上封住對手的第三拍。",
+   "when_zh": "你接發打得低，對手只能往上回。",
+   "steps_zh": [
+    "接發完拍子舉高、留在前面",
+    "看對手拍面，封他最順手的路線",
+    "搭檔往前半步，壓住中場"
+   ],
+   "stable_zh": [
+    "接發打得低，第四拍才有得搶：先把前一拍打好",
+    "兩人距離保持 3 公尺，不要都往前",
+    "封到就壓中路"
+   ],
+   "fallback_zh": "對手回得高又深，就後退進攻。",
+   "risk_zh": "兩個人都衝前面，後場會空。",
+   "drill_zh": "「發→接→第三拍→第四拍」四拍一組，10 組。",
+   "test_zh": "10 組有 6 組第四拍是往下打。",
+   "roles_zh": "接發的人封前，搭檔壓中場。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "B": "back",
+     "X": "osv",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_s",
+      "to": "st",
+      "say_zh": "對手短發",
+      "move": {
+       "X": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onb",
+      "say_zh": "放網",
+      "move": {
+       "A": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "push",
+      "to": "mc",
+      "say_zh": "對手推中路",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "drive",
+      "to": "omc",
+      "say_zh": "搭檔壓中路",
+      "move": {
+       "A": "front",
+       "B": "mc"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-smash-middle",
+   "name_zh": "殺中路",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "rear",
+   "level": 1,
+   "goal_zh": "殺兩人中間，讓他們搶或互讓。",
+   "when_zh": "對手左右平行站防守。",
+   "steps_zh": [
+    "看兩人中間的縫",
+    "偏向反手側那個人的正手邊一點",
+    "殺完搭檔封中路回來的球"
+   ],
+   "stable_zh": [
+    "不會出界、角度大，是最穩的殺球",
+    "七分力，連續殺比一球殺死重要",
+    "中間殺兩三次，再換邊線"
+   ],
+   "fallback_zh": "力量不夠就切中間網前。",
+   "risk_zh": "一直只殺中間，對手會提早準備。",
+   "drill_zh": "對手兩人平行站，你連續殺中路 20 顆。",
+   "test_zh": "20 顆有 16 顆落在兩人中間 1 公尺內。",
+   "roles_zh": "後面的人殺，前面的人封中路。",
+   "needs": [
+    {
+     "gate": "chain",
+     "value": 0.5
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "BWF 教練教材（Level 1）：進攻目標是直線那個人和兩人之間的空隙。",
+    "sources": [
+     "bwf1"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "殺兩人中間",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "net",
+      "to": "fc",
+      "say_zh": "勉強擋回中路"
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "omf",
+      "say_zh": "搭檔網前壓下去",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-smash-straight",
+   "name_zh": "殺直線的人、搭檔封直線",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "rear",
+   "level": 1,
+   "goal_zh": "打你正前方的人：他反應時間最短，搭檔也最好封。",
+   "when_zh": "你在後場兩側殺球。",
+   "steps_zh": [
+    "殺正前方那個人的身體或反手",
+    "搭檔往球的同一側移，封直線",
+    "對手擋對角，你自己往前補"
+   ],
+   "stable_zh": [
+    "殺直線時，兩個人只要守一半場地",
+    "殺完站回中間偏同一側",
+    "對角當變化，5 球用 1 次"
+   ],
+   "fallback_zh": "身體沒到位就切直線網前。",
+   "risk_zh": "搭檔站太中間，直線擋網會漏。",
+   "drill_zh": "後場兩側各殺 10 顆直線，搭檔負責撲擋回來的。",
+   "test_zh": "20 組有 12 組搭檔碰得到回球。",
+   "roles_zh": "前面的人跟著球的那一側移動。",
+   "needs": [
+    {
+     "gate": "chain",
+     "value": 0.6
+    },
+    {
+     "gate": "split",
+     "value": 0.7
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "BWF 教練教材（Level 1）：直線那個人反應時間比較短，優先攻他；對角當變化。",
+    "sources": [
+     "bwf1"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑到你正手底角",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odb",
+      "say_zh": "殺直線的人",
+      "move": {
+       "A": "back",
+       "B": "ff"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "net",
+      "to": "ff",
+      "say_zh": "擋直線網前"
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "omf",
+      "say_zh": "搭檔已經在這裡",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-smash-cross",
+   "name_zh": "殺對角調開",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "rear",
+   "level": 3,
+   "goal_zh": "對手兩人都往直線靠時，殺對角。",
+   "when_zh": "直線已經殺了好幾次，對手重心偏一邊。",
+   "steps_zh": [
+    "同樣的準備動作",
+    "擊球點再前面一點",
+    "搭檔先往對角那側的網前移"
+   ],
+   "stable_zh": [
+    "一定先跟搭檔講好",
+    "角度要陡，不能平",
+    "對手站位沒有偏，就不要用"
+   ],
+   "fallback_zh": "殺中路。",
+   "risk_zh": "被抽直線，後場是空的。",
+   "drill_zh": "直線 3 顆、對角 1 顆，循環 5 輪。",
+   "test_zh": "5 顆對角有 4 顆在界內，而且搭檔有移到。",
+   "roles_zh": "前面的人往對角那側移。",
+   "needs": [
+    {
+     "gate": "chain",
+     "value": 0.85
+    },
+    {
+     "gate": "contact",
+     "value": 0.15
+    },
+    {
+     "gate": "split",
+     "value": 0.8
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑球、兩人偏直線",
+      "move": {
+       "X": "omc",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omf",
+      "say_zh": "殺對角空檔",
+      "move": {
+       "A": "back",
+       "B": "fb"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "fb",
+      "say_zh": "勉強擋回"
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "omc",
+      "say_zh": "搭檔補上",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-smash-body",
+   "name_zh": "殺追身、逼半高球",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "rear",
+   "level": 2,
+   "goal_zh": "打持拍手的腋下，逼出半高球給前面的人。",
+   "when_zh": "對手防守架拍低、兩側守得好。",
+   "steps_zh": [
+    "瞄準腰到胸之間",
+    "殺平、殺快",
+    "搭檔準備往下點"
+   ],
+   "stable_zh": [
+    "目標大，不怕出界",
+    "累的時候也能用",
+    "和殺中路輪流"
+   ],
+   "fallback_zh": "殺中路。",
+   "risk_zh": "太高會被抽回來。",
+   "drill_zh": "殺向站好防守的人 20 顆，搭檔點回球。",
+   "test_zh": "20 顆有 10 顆讓搭檔能往下打。",
+   "roles_zh": "前面的人站在能點半高球的高度。",
+   "needs": [
+    {
+     "gate": "chain",
+     "value": 0.6
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odf",
+      "say_zh": "殺追身",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mc",
+      "say_zh": "擋出半高球"
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "omc",
+      "say_zh": "往下點",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-two-on-one",
+   "name_zh": "二打一（集中攻一個人）",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "rear",
+   "level": 1,
+   "goal_zh": "連續打防守比較弱的那個人，直到他挑短或失誤。",
+   "when_zh": "熱身或前 5 分，看得出誰的防守弱。",
+   "steps_zh": [
+    "開場先各攻 3 球，記住誰回得差",
+    "之後 7 成的球打他",
+    "他開始提早準備，就打中間一次"
+   ],
+   "stable_zh": [
+    "不用打得更重，只要一直打同一個人",
+    "兩個人講好目標再開始",
+    "打他的身體和反手，不打邊線"
+   ],
+   "fallback_zh": "他守得很好就回到殺中路。",
+   "risk_zh": "對手會換位，讓強的人來接。",
+   "drill_zh": "練習賽規定前 10 分只能攻同一個人。",
+   "test_zh": "連續 5 拍都打到同一個人。",
+   "roles_zh": "兩人都打同一個目標。",
+   "needs": [
+    {
+     "gate": "chain",
+     "value": 0.5
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odb",
+      "say_zh": "攻弱的那個人",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "勉強挑起"
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odb",
+      "say_zh": "再攻同一個人",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "net",
+      "to": "fc",
+      "say_zh": "回球變高"
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "omc",
+      "say_zh": "前面結束",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-drop-force",
+   "name_zh": "殺吊逼對手再挑起",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "rear",
+   "level": 1,
+   "goal_zh": "殺不動時吊網前，讓對手繼續往上打，我們不丟掉進攻權。",
+   "when_zh": "殺了兩三拍對手都守得住，或你退得不夠後面。",
+   "steps_zh": [
+    "吊中間或兩人之間的網前",
+    "搭檔守住前面",
+    "對手挑起來再殺"
+   ],
+   "stable_zh": [
+    "目標是「讓他再挑」，不是得分",
+    "吊中間最不會失誤",
+    "職業雙打裡，女雙用切吊的比例（約 8.3%）比男雙（約 3.5%）高：力量不夠時更該用"
+   ],
+   "fallback_zh": "身體太後面就高遠打中間。",
+   "risk_zh": "吊高會被撲。",
+   "drill_zh": "殺兩顆、吊一顆，10 輪。",
+   "test_zh": "10 顆吊球有 8 顆過網、而且沒被撲。",
+   "roles_zh": "前面的人守住回放網。",
+   "needs": [],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "58 場職業雙打：切吊占男雙 3.5%、女雙 8.3%、混雙 3.3%。",
+    "sources": [
+     "dshuttle2026"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drop",
+      "to": "ofc",
+      "say_zh": "吊中間網前",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rb",
+      "say_zh": "對手再挑起"
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "重新殺",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-channel",
+   "name_zh": "攻通道（前面的人站到球那一側）",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "front",
+   "level": 2,
+   "goal_zh": "前面的人往殺球那一側的網前偏，封住直線和中路。",
+   "when_zh": "搭檔在後場兩側殺球。",
+   "steps_zh": [
+    "看到搭檔往哪一側，就往哪一側移半步",
+    "站在發球線附近，拍子舉高",
+    "優先封直線，其次封中路"
+   ],
+   "stable_zh": [
+    "離網 1.5–2 公尺，太貼網反應不過來",
+    "只封兩條線，對角交給搭檔",
+    "搶不到就讓，不要伸手碰一下"
+   ],
+   "fallback_zh": "搭檔殺中間時，你就站中間。",
+   "risk_zh": "站太前面，球會從頭頂過去。",
+   "drill_zh": "搭檔兩側輪流殺，你跟著移動、只封直線。",
+   "test_zh": "10 顆直線擋網，封到 6 顆。",
+   "roles_zh": "前面的人跟著球走；後面的人守對角。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "BWF 教練教材的說法：前面的人移到球的那一側，形成「通道進攻」，效果最好是攻直線的人或中路。",
+    "sources": [
+     "bwf1"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "front",
+     "B": "back",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑到搭檔正手側",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "odb",
+      "say_zh": "搭檔殺直線",
+      "move": {
+       "A": "ff",
+       "B": "back"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "net",
+      "to": "ff",
+      "say_zh": "擋直線"
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "omc",
+      "say_zh": "你在通道上，往下壓",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-front-kill",
+   "name_zh": "前排封網撲殺",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "front",
+   "level": 2,
+   "goal_zh": "前面的人提早碰球，把對手的擋網直接點下去。",
+   "when_zh": "搭檔殺得低，對手只能擋。",
+   "steps_zh": [
+    "拍子舉在額頭前",
+    "短促點下去，不揮臂",
+    "點完立刻舉回，準備第二拍"
+   ],
+   "stable_zh": [
+    "先求點到、點中路，再求角度",
+    "比網帶低的球就輕放，不硬撲",
+    "連續兩拍都點同一個人"
+   ],
+   "fallback_zh": "球低就放網，讓搭檔繼續殺。",
+   "risk_zh": "硬撲低球會掛網。",
+   "drill_zh": "搭檔餵平快球到網前，你連續點 20 顆。",
+   "test_zh": "20 顆有 15 顆過網、而且往下。",
+   "roles_zh": "前面的人只處理網帶高度以上的球。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "front",
+     "B": "back",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "搭檔殺中路",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "fc",
+      "say_zh": "對手擋回"
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "odf",
+      "say_zh": "前排點下去",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-rotate",
+   "name_zh": "進攻中的前後輪轉",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "team",
+   "level": 2,
+   "goal_zh": "後面的人殺完往前跟，前面的人退後補位，進攻不中斷。",
+   "when_zh": "後面的人往前追半場球，或前面的人被挑過頭。",
+   "steps_zh": [
+    "後面的人追到半場球就繼續往前",
+    "前面的人看到搭檔往前，馬上往後、走對側",
+    "輪完還是一前一後"
+   ],
+   "stable_zh": [
+    "口令只用兩個字：「我」「換」",
+    "前面的人先退，不要等確認",
+    "補位的人至少要到中後場的中央，站到了進攻才接得下去"
+   ],
+   "fallback_zh": "沒輪好就挑高，回到平行站。",
+   "risk_zh": "兩人都在前面或都在後面。",
+   "drill_zh": "拉吊時每 3 拍強制輪一次。",
+   "test_zh": "連續 10 次輪轉沒有撞在一起、也沒有空檔。",
+   "roles_zh": "誰往前追，另一個人就往後補對側。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.33
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "58 場職業雙打：隊友有補到中央樞紐時，下一拍還是進攻的比例 66.8%；差超過 0.9 公尺沒補到剩 53.9%，差超過 1.5 公尺剩 34.4%。",
+    "sources": [
+     "dshuttle2026"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑球",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "後面殺完往前跟",
+      "move": {
+       "A": "mf",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "net",
+      "to": "mf",
+      "say_zh": "擋到半場"
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "ohb",
+      "say_zh": "你往前推半場、搭檔退後",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rb",
+      "say_zh": "對手挑過頭"
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "搭檔在後面接著殺",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-attack-mix",
+   "name_zh": "一輪進攻的配球（殺、殺、吊）",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "rear",
+   "level": 3,
+   "goal_zh": "把一輪進攻當成一套，不靠一球殺死。",
+   "when_zh": "對手防守穩定，單一球路打不死。",
+   "steps_zh": [
+    "第一拍殺中路，看反應",
+    "第二拍殺弱的那個人",
+    "第三拍吊網前或點殺，換節奏"
+   ],
+   "stable_zh": [
+    "事先講好順序，搭檔才知道往哪封",
+    "每一拍都留得住平衡",
+    "三拍沒結果就再來一輪，不要變急"
+   ],
+   "fallback_zh": "忘了順序就一直殺中路。",
+   "risk_zh": "全部用一樣的速度，對手會越守越順。",
+   "drill_zh": "三拍一組，搭檔照順序封網，10 組。",
+   "test_zh": "10 組有 7 組三拍都沒失誤。",
+   "roles_zh": "前面的人依照順序提前移動。",
+   "needs": [
+    {
+     "gate": "chain",
+     "value": 0.8
+    },
+    {
+     "gate": "split",
+     "value": 0.85
+    },
+    {
+     "gate": "contact",
+     "value": 0.12
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑高",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "第一拍：中路",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "挑起"
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odb",
+      "say_zh": "第二拍：弱的人",
+      "move": {
+       "A": "back",
+       "B": "ff"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "再挑起"
+     },
+     {
+      "by": "A",
+      "kind": "drop",
+      "to": "ofc",
+      "say_zh": "第三拍：吊",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-def-side",
+   "name_zh": "平行站位與中路歸屬",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "team",
+   "level": 1,
+   "goal_zh": "挑高就左右平行站，中間的球先講好誰接。",
+   "when_zh": "我們把球挑高、對手準備殺。",
+   "steps_zh": [
+    "挑完馬上散開，一人一半",
+    "對角那個人往中間靠半步",
+    "中路：正手在中間的那個人接"
+   ],
+   "stable_zh": [
+    "規則固定一條，不要臨場決定",
+    "站低、拍子在身體前",
+    "每一分開始前確認一次"
+   ],
+   "fallback_zh": "兩個人都猶豫時，正手那個人一定要動。",
+   "risk_zh": "兩人都不接，或兩人都接。",
+   "drill_zh": "對手只殺中路 20 顆，照規則接。",
+   "test_zh": "20 顆有 17 顆沒有猶豫。",
+   "roles_zh": "兩人各守一半；正手在中間的人負責中路（右手配右手時，是站左邊的人）。",
+   "needs": [],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "BWF 教練教材：防守時左右平行站。",
+    "sources": [
+     "bwf1"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "front",
+     "B": "back",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "lift",
+      "to": "orc",
+      "say_zh": "我們挑高",
+      "move": {
+       "A": "df",
+       "B": "db",
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "mc",
+      "say_zh": "對手殺中路",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "net",
+      "to": "ofb",
+      "say_zh": "正手在中間的人擋網",
+      "move": {
+       "A": "df",
+       "B": "db"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-def-lift-cross",
+   "name_zh": "挑對角、調動後排",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "defence",
+   "level": 2,
+   "goal_zh": "把後面那個人從一個底角拉到另一個底角。",
+   "when_zh": "對手殺球重，但移動慢。",
+   "steps_zh": [
+    "從他剛殺的那一角，挑到另一個底角",
+    "挑高、挑深",
+    "他越跑，殺得越軟，再反擊"
+   ],
+   "stable_zh": [
+    "深度第一，挑不到底就擋網",
+    "連續挑兩次就要找機會轉攻",
+    "職業女雙的挑球占 25%、男雙只有 14%：女雙多拍時更常用"
+   ],
+   "fallback_zh": "沒力就挑中間後場。",
+   "risk_zh": "挑短等於送分。",
+   "drill_zh": "餵殺球，交替挑兩個底角 20 顆。",
+   "test_zh": "20 顆有 14 顆落在後場 1 公尺內。",
+   "roles_zh": "沒接球的人守對角。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "58 場職業雙打：挑球占男雙 14.2%、女雙 25.2%、混雙 13.0%。",
+    "sources": [
+     "dshuttle2026"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "df",
+     "B": "db",
+     "X": "orf",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "df",
+      "say_zh": "對手殺球",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "lift",
+      "to": "orb",
+      "say_zh": "挑到另一個底角",
+      "move": {
+       "A": "df",
+       "B": "db"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "db",
+      "say_zh": "移動中殺、變軟",
+      "move": {
+       "X": "oback"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "net",
+      "to": "ofb",
+      "say_zh": "擋網轉攻",
+      "move": {
+       "A": "df",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-def-block",
+   "name_zh": "擋網轉攻",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "defence",
+   "level": 1,
+   "goal_zh": "把殺球擋到前面那個人碰不到的網前，換我們往前。",
+   "when_zh": "對手殺球重、前面的人站太後面或太中間。",
+   "steps_zh": [
+    "拍面輕擋",
+    "避開前面的人：擋到離他最遠的那一邊",
+    "擋完自己往前跟"
+   ],
+   "stable_zh": [
+    "先看前面的人站哪，再決定擋哪",
+    "擋低比擋遠重要",
+    "擋完一定往前一步，不然等於白擋"
+   ],
+   "fallback_zh": "前面的人已經舉拍等你，就挑高。",
+   "risk_zh": "擋到前面的人面前會被撲。",
+   "drill_zh": "三人練習：一人殺、一人封網、你擋 20 顆。",
+   "test_zh": "20 顆被封到不超過 6 顆。",
+   "roles_zh": "擋的人往前，搭檔往後，變成前後站。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "df",
+     "B": "db",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "df",
+      "say_zh": "對手殺球",
+      "move": {
+       "X": "oback",
+       "Y": "onb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onf",
+      "say_zh": "擋到離封網者最遠的一側",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手只能挑",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "換我們進攻",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-def-drive",
+   "name_zh": "平抽反擊",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "defence",
+   "level": 2,
+   "goal_zh": "把殺球平抽回去，越過前面的人，讓後面的人被迫往上回。",
+   "when_zh": "殺球偏平、或對手殺完重心往前。",
+   "steps_zh": [
+    "拍子架在身體前面",
+    "迎前一點短抽",
+    "抽完往前站半步"
+   ],
+   "stable_zh": [
+    "抽後面的人身體，或前後兩人的縫",
+    "高度剛好過前面那個人的拍子",
+    "抽完就準備下一拍，不看結果"
+   ],
+   "fallback_zh": "球低就擋網或挑高。",
+   "risk_zh": "抽低會被前面的人點下來。",
+   "drill_zh": "兩人殺、兩人抽，打滿 10 拍。",
+   "test_zh": "連續 10 拍有 7 組沒失誤。",
+   "roles_zh": "抽的人往前壓，搭檔補後。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.85
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "58 場職業雙打：平抽占男雙 19.2%、女雙 12.0%、混雙 16.2%，男雙最多。",
+    "sources": [
+     "dshuttle2026"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "df",
+     "B": "db",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "db",
+      "say_zh": "殺球偏平",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "drive",
+      "to": "ohb",
+      "say_zh": "抽到前後兩人的縫",
+      "move": {
+       "A": "df",
+       "B": "mc"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手被迫往上回",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "換我們進攻",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-def-cross-block",
+   "name_zh": "勾對角避開前排",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "defence",
+   "level": 3,
+   "goal_zh": "對手前面的人封直線時，擋到對角網前。",
+   "when_zh": "前面的人整個移到直線去封。",
+   "steps_zh": [
+    "先擋一次直線，讓他相信",
+    "拍面多轉一點，擋對角",
+    "搭檔跟著往前封"
+   ],
+   "stable_zh": [
+    "碰球點一定要在身體前面",
+    "高度過網帶一點點",
+    "一局兩三次就好"
+   ],
+   "fallback_zh": "擋直線或挑高。",
+   "risk_zh": "擋高，對手轉身就能撲。",
+   "drill_zh": "搭檔喊「左」「右」，依前面的人的位置擋另一邊。",
+   "test_zh": "10 顆有 6 顆讓前面的人碰不到。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.85
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "df",
+     "B": "db",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "df",
+      "say_zh": "對手殺直線、前排封直線",
+      "move": {
+       "X": "oback",
+       "Y": "onb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onf",
+      "say_zh": "勾到對角網前",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rb",
+      "say_zh": "對手轉身勉強挑",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "搭檔進攻",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-reset",
+   "name_zh": "被動高遠重整",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "rally",
+   "level": 1,
+   "goal_zh": "站位亂了就打高、打深、打中間，兩人重新站好。",
+   "when_zh": "前後都有空檔，或你在後場接得很勉強。",
+   "steps_zh": [
+    "打高又深到中間後場",
+    "兩人馬上平行站",
+    "等下一個殺球擋網或挑"
+   ],
+   "stable_zh": [
+    "中間後場讓對手殺球角度最小",
+    "喊「散」，一起動",
+    "不要在被動時冒險切邊線"
+   ],
+   "fallback_zh": "連高遠都打不到底，就切中間網前。",
+   "risk_zh": "打短會直接被殺。",
+   "drill_zh": "兩人從亂站位開始，2 秒內喊散並站好。",
+   "test_zh": "10 次有 9 次在對手擊球前站好。",
+   "roles_zh": "一喊「散」兩人同時移動。",
+   "needs": [],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "push",
+      "to": "rb",
+      "say_zh": "對手推到你反手底角",
+      "move": {
+       "X": "ofront",
+       "Y": "oback"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orc",
+      "say_zh": "高遠打深、打中間",
+      "move": {
+       "A": "db",
+       "B": "df"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "smash",
+      "to": "mc",
+      "say_zh": "對手殺球",
+      "move": {
+       "X": "ofront",
+       "Y": "oback"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "net",
+      "to": "ofb",
+      "say_zh": "站好了、擋得回去",
+      "move": {
+       "A": "db",
+       "B": "df"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-drive-front",
+   "name_zh": "平抽搶網",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "mid",
+   "level": 2,
+   "goal_zh": "平抽對打時，先往前站的人贏。",
+   "when_zh": "雙方都打平快球、沒有人往上挑。",
+   "steps_zh": [
+    "抽向身體或中路",
+    "每抽一拍往前半步",
+    "有半高球就點下去"
+   ],
+   "stable_zh": [
+    "動作短、拍子不要拉到身後",
+    "抽中路，不容易出界",
+    "退後的人補後場，兩人不要平行站在中間"
+   ],
+   "fallback_zh": "跟不上就擋到網前。",
+   "risk_zh": "往前太快，球會從頭頂過。",
+   "drill_zh": "二對二只准平抽，誰挑高誰輸。",
+   "test_zh": "連續 12 拍平抽，失誤不超過 1 次。",
+   "roles_zh": "抽的人往前，搭檔守後。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.85
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "男雙平抽占 19.2%，是男雙第二多的球（第一是網前球 25%）。",
+    "sources": [
+     "dshuttle2026"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "mf",
+     "B": "back",
+     "X": "omf",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mf",
+      "say_zh": "平抽對打",
+      "move": {
+       "X": "omf",
+       "Y": "oback"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drive",
+      "to": "omc",
+      "say_zh": "抽中路、往前半步",
+      "move": {
+       "A": "mc",
+       "B": "back"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mc",
+      "say_zh": "回球變高",
+      "move": {
+       "X": "omf"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "odb",
+      "say_zh": "點下去",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-half-push",
+   "name_zh": "中場推半場、逼對手起球",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "mid",
+   "level": 2,
+   "goal_zh": "把球推到前後兩人之間的邊線，逼他們往上撈。",
+   "when_zh": "對手前後站、中場兩側有空。",
+   "steps_zh": [
+    "碰球點在胸口以上",
+    "輕推到邊線中段",
+    "推完封直線"
+   ],
+   "stable_zh": [
+    "慢一點、低一點，比快更有效",
+    "推反手側",
+    "不要推到前面的人伸手就碰到的地方"
+   ],
+   "fallback_zh": "沒角度就抽中路。",
+   "risk_zh": "推太高會被抽回來。",
+   "drill_zh": "中場餵球，輪流推兩側 20 顆。",
+   "test_zh": "20 顆有 14 顆落在邊線 60 公分內。",
+   "roles_zh": "推的人封直線，搭檔準備殺。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.75
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "mc",
+     "B": "back",
+     "X": "ofront",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mc",
+      "say_zh": "對手平抽",
+      "move": {
+       "X": "ofront",
+       "Y": "oback"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "ohb",
+      "say_zh": "推半場邊線",
+      "move": {
+       "A": "fb",
+       "B": "back"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "被迫往上撈",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "我們進攻",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-pull-open",
+   "name_zh": "拉開前後、再打空檔",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "rally",
+   "level": 2,
+   "goal_zh": "連續打底角和網前，把兩個人都拉離位置，再打中間。",
+   "when_zh": "對手防守穩、很難一拍殺死。",
+   "steps_zh": [
+    "高遠或挑球打一個底角",
+    "下一拍切對角網前",
+    "兩人散開後殺中間"
+   ],
+   "stable_zh": [
+    "每一拍都要打得到位，不急著得分",
+    "職業女雙平均一分 17 拍、男雙約 8 拍：女雙要準備好打多拍",
+    "兩人輪流在後場，分擔體力"
+   ],
+   "fallback_zh": "體力不夠就早點進攻中路。",
+   "risk_zh": "太保守會被對手先攻。",
+   "drill_zh": "二對二多拍，規定第 8 拍之後才能殺。",
+   "test_zh": "平均每分打到 12 拍以上，不是自己先失誤。",
+   "roles_zh": "後面的人組織，前面的人守網前。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.75
+    },
+    {
+     "gate": "first",
+     "value": 0.36
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "58 場職業雙打：每回合拍數女雙 17.2、男雙 8.3、混雙 8.8。",
+    "sources": [
+     "dshuttle2026"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑球",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "clear",
+      "to": "orf",
+      "say_zh": "打對角底線",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "clear",
+      "to": "rb",
+      "say_zh": "對手回高遠"
+     },
+     {
+      "by": "A",
+      "kind": "drop",
+      "to": "onb",
+      "say_zh": "切另一邊網前",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手跑開",
+      "move": {
+       "X": "orf",
+       "Y": "onb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "殺中間的空檔",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-deep-counter",
+   "name_zh": "底線對角高遠、守中轉攻",
+   "disciplines": [
+    "wd"
+   ],
+   "phase": "rally",
+   "level": 2,
+   "goal_zh": "防守時用又深又高的對角球，把對手後排拉到底線，等她殺軟。",
+   "when_zh": "對手主攻的人體力下降。",
+   "steps_zh": [
+    "接殺挑高到對角底線",
+    "兩人平行站，守中路",
+    "她殺得軟了就擋網往前壓"
+   ],
+   "stable_zh": [
+    "至少讓她連續移動殺 3 次",
+    "深度比角度重要",
+    "擋網之後兩人一定要變前後站"
+   ],
+   "fallback_zh": "挑不深就擋網。",
+   "risk_zh": "一直只挑，會讓對手越殺越順。",
+   "drill_zh": "二對二，一組只准挑和擋，打 15 拍。",
+   "test_zh": "15 拍內挑短不超過 2 次。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "女雙挑球占 25.2%，是五個項目裡已知最高的。",
+    "sources": [
+     "dshuttle2026"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "df",
+     "B": "db",
+     "X": "orb",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "df",
+      "say_zh": "對手殺球",
+      "move": {
+       "X": "oback"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "lift",
+      "to": "orf",
+      "say_zh": "挑對角底線",
+      "move": {
+       "A": "df",
+       "B": "db"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "db",
+      "say_zh": "移動殺、變軟",
+      "move": {
+       "X": "oback"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "lift",
+      "to": "orb",
+      "say_zh": "再挑另一角",
+      "move": {
+       "A": "df",
+       "B": "db"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "mc",
+      "say_zh": "越殺越軟",
+      "move": {
+       "X": "oback"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "net",
+      "to": "ofb",
+      "say_zh": "擋網、往前壓",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-lefty",
+   "name_zh": "左右手搭配",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "team",
+   "level": 2,
+   "goal_zh": "兩人的正手都在中間或都在外側，提前講好中路和殺球位置。",
+   "when_zh": "你和搭檔一個右手、一個左手。",
+   "steps_zh": [
+    "平行站：看誰的正手在中間，中路就歸誰",
+    "後場：盡量讓殺球的人在自己正手側",
+    "輪轉時往對方反手那側補"
+   ],
+   "stable_zh": [
+    "賽前畫一張圖，兩種站法各練 10 分鐘",
+    "發球順序選讓左手的人先在順手的那邊",
+    "中路規則改了，要重新喊一次"
+   ],
+   "fallback_zh": "搞不清楚就喊名字。",
+   "risk_zh": "用右手配右手的習慣，中路會兩人都不接。",
+   "drill_zh": "對手只打中路，兩種站位各 20 顆。",
+   "test_zh": "40 顆有 34 顆沒有猶豫。",
+   "roles_zh": "中路歸正手在中間的那個人。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.6
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "df",
+     "B": "db",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "mc",
+      "say_zh": "對手殺中路",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "net",
+      "to": "ofb",
+      "say_zh": "照講好的人接",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑球",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odb",
+      "say_zh": "正手側殺球",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-pull-striker",
+   "name_zh": "把對手強攻手調到網前",
+   "disciplines": [
+    "md",
+    "wd"
+   ],
+   "phase": "rally",
+   "level": 3,
+   "goal_zh": "把會殺的人引到網前，讓不會殺的人留在後場。",
+   "when_zh": "對手兩人攻擊力差很多。",
+   "steps_zh": [
+    "發球、接發打給強攻手的網前",
+    "等他往前，就推到他身後",
+    "之後一直挑給弱的那個人"
+   ],
+   "stable_zh": [
+    "先花 5 分確認誰比較不會殺",
+    "只在他們輪轉時做，不勉強",
+    "兩人講好「給誰」"
+   ],
+   "fallback_zh": "調不動就二打一。",
+   "risk_zh": "網前打不好，反而讓強攻手直接撲。",
+   "drill_zh": "練習賽規定所有挑球只能給同一個人。",
+   "test_zh": "5 次挑球有 4 次挑給指定的人。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.32
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "front",
+     "B": "back",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drop",
+      "to": "fb",
+      "say_zh": "強攻手切網前",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onf",
+      "say_zh": "放網，引他上來",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "ff",
+      "say_zh": "強攻手被引到網前",
+      "move": {
+       "X": "onf",
+       "Y": "oback"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "lift",
+      "to": "orb",
+      "say_zh": "挑給不會殺的人",
+      "move": {
+       "A": "df",
+       "B": "db"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "clear",
+      "to": "rc",
+      "say_zh": "只能打高遠",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "換我們進攻",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d-score",
+   "name_zh": "雙打比分管理與暗號",
+   "disciplines": [
+    "md",
+    "wd",
+    "xd"
+   ],
+   "phase": "score",
+   "level": 1,
+   "goal_zh": "每一分開始前講好發球和站位，關鍵分只用最穩的組合。",
+   "when_zh": "每一分發球前、間歇前後、最後 3 分。",
+   "steps_zh": [
+    "發球的人在背後比手勢：短中、短外、長",
+    "輸了 2 分就換發球或換攻擊目標",
+    "關鍵分：短發中路＋殺中路"
+   ],
+   "stable_zh": [
+    "暗號只留 3 個",
+    "輸一分只說下一分做什麼，不檢討上一分",
+    "落後時先求接發不失誤"
+   ],
+   "fallback_zh": "沒暗號就預設短發中路。",
+   "risk_zh": "臨時換打法，搭檔不知道。",
+   "drill_zh": "練習賽每一分都要比暗號。",
+   "test_zh": "整場漏比暗號不超過 3 次。",
+   "needs": [],
+   "evidence": {
+    "grade": "coaching",
+    "note_zh": "2027-01-04 起國際賽改成三局 15 分（14 平要贏 2 分，最多 21 分，8 分間歇）。雙打一分平均 6–10 秒，節奏很快，暗號要在撿球時就比好。",
+    "sources": [
+     "bwf15",
+     "review2025"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "sv",
+     "B": "back",
+     "X": "osr",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_s",
+      "to": "ost",
+      "say_zh": "暗號：短發中路",
+      "move": {
+       "A": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對手挑球",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "講好的殺中路",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "x-basic",
+   "name_zh": "女前男後的基本進攻",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "team",
+   "level": 1,
+   "goal_zh": "女生控制網前和中場，男生守中後場。",
+   "when_zh": "我們拿到進攻權，或平快球對打時。",
+   "steps_zh": [
+    "女生站發球線附近，拍子舉高",
+    "男生站中後場，左右都要到",
+    "女生只碰碰得到、打得低的球，其他留給男生"
+   ],
+   "stable_zh": [
+    "女生先守中路加球的那一側",
+    "男生殺完不用衝太前，網前是女生的",
+    "分工是依能力不是依性別：女生後場強，就照一般雙打輪轉"
+   ],
+   "fallback_zh": "女生被拉到後場時，就照一般雙打輪轉，不硬換回來。",
+   "risk_zh": "女生勉強伸手，會擋住男生視線。",
+   "drill_zh": "男生餵中場，女生只准處理網帶高度以上的球。",
+   "test_zh": "20 顆裡判斷「碰或讓」錯不超過 3 顆。",
+   "roles_zh": "女生：網前與中場；男生：中後場。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.6
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "BWF 教練教材（Level 1）：女生主導前場與中場，男生負責中後場。58 場職業雙打裡，混雙的網前球占 32.9%，比男雙 25%、女雙 16% 都高。",
+    "sources": [
+     "bwf1",
+     "dshuttle2026"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑球",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "男生殺中路",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "net",
+      "to": "fc",
+      "say_zh": "對手擋網"
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "odf",
+      "say_zh": "女生網前壓下去",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-serve-man",
+   "name_zh": "男生發球時的站位",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "serve",
+   "level": 1,
+   "goal_zh": "男生發球時女生站在前面，發完男生守後場。",
+   "when_zh": "輪到男生發球。",
+   "steps_zh": [
+    "女生站前面偏反手側，不擋發球路線",
+    "男生站後一點發短球",
+    "發完男生直接退守後場，網前交給女生"
+   ],
+   "stable_zh": [
+    "男生站得後面，發球距離長，所以更要練低",
+    "女生眼睛看對手的拍子，不回頭看",
+    "固定發中路"
+   ],
+   "fallback_zh": "女生覺得擋到，就往旁邊半步。",
+   "risk_zh": "短發飛得久、容易被撲。",
+   "drill_zh": "男生從後面發 20 顆，女生站在前面不動。",
+   "test_zh": "20 顆被撲不超過 5 顆。",
+   "roles_zh": "女生封網，男生守後場兩側。",
+   "needs": [],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "mc",
+     "B": "fb",
+     "X": "osr",
+     "Y": "oback"
+    },
+    "shots": [
+     {
+      "by": "A",
+      "kind": "serve_s",
+      "to": "ost",
+      "say_zh": "男生從後面短發",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "push",
+      "to": "hf",
+      "say_zh": "對手推半場",
+      "move": {
+       "X": "ofront",
+       "Y": "oback"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drive",
+      "to": "omc",
+      "say_zh": "男生抽中路",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-half-straight",
+   "name_zh": "推半場直線",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "mid",
+   "level": 1,
+   "goal_zh": "把球推到對女身後、對男身前的邊線。",
+   "when_zh": "對手女前男後，中場兩側有空。",
+   "steps_zh": [
+    "碰球點在胸口以上",
+    "輕推直線，落在邊線中段",
+    "女生馬上封直線"
+   ],
+   "stable_zh": [
+    "推得慢又低，對男要彎腰往上撈",
+    "先推反手側",
+    "推完不用往前衝，等他撈高"
+   ],
+   "fallback_zh": "沒角度就推中路。",
+   "risk_zh": "太高會被對女攔下。",
+   "drill_zh": "兩側半場各推 20 顆，前面站人舉拍攔。",
+   "test_zh": "40 顆被攔不超過 10 顆。",
+   "roles_zh": "男生推，女生往同一側封直線。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mf",
+      "say_zh": "對手平抽",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "ohb",
+      "say_zh": "推直線半場",
+      "move": {
+       "A": "back",
+       "B": "ff"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對男往上撈",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "男生殺",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-attack-woman",
+   "name_zh": "攻對方女生、尤其在對角的時候",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "rear",
+   "level": 1,
+   "goal_zh": "挑起後，如果對女在對角，殺她和中間的空檔。",
+   "when_zh": "對女防守比較弱、或站在離你遠的對角。",
+   "steps_zh": [
+    "先試 3 球，確認真的是她比較弱",
+    "她在直線：直接殺她",
+    "她在對角：先殺中路靠她那邊"
+   ],
+   "stable_zh": [
+    "先觀察再決定：很多女生防守比男生穩",
+    "BWF 教材提醒不要過度只打女生，會把她引到她最擅長的網前",
+    "每 5 球打一次對男身體"
+   ],
+   "fallback_zh": "她守得很好，就改殺中路。",
+   "risk_zh": "殺對角距離長，會變慢。",
+   "drill_zh": "練習賽前 6 分，兩人各攻 3 球，記下誰回得差。",
+   "test_zh": "賽後說得出對手誰的哪一側比較弱。",
+   "roles_zh": "男生殺，女生封直線。",
+   "needs": [
+    {
+     "gate": "chain",
+     "value": 0.6
+    },
+    {
+     "gate": "split",
+     "value": 0.6
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "BWF 教練教材（Level 1）：攻直線的人與兩人之間；不要過度「打女生」。",
+    "sources": [
+     "bwf1"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對手挑球，對女在直線",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odb",
+      "say_zh": "殺對女身體",
+      "move": {
+       "A": "back",
+       "B": "ff"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "net",
+      "to": "ff",
+      "say_zh": "她擋直線"
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "omc",
+      "say_zh": "女生壓中路",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-move-woman",
+   "name_zh": "把對方女生調到後場",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "rally",
+   "level": 2,
+   "goal_zh": "用平高球或推後場，讓對女離開網前。",
+   "when_zh": "對女網前很強、後場弱。",
+   "steps_zh": [
+    "接發或中場推到她身後",
+    "平高球打到她那一側底線",
+    "她退後，網前就空了"
+   ],
+   "stable_zh": [
+    "弧線要過她的拍子，不要推低",
+    "她一退後，馬上切或放網前",
+    "她退後殺球其實很強，就停用"
+   ],
+   "fallback_zh": "推不過去就打半場直線。",
+   "risk_zh": "太短會被她攔截。",
+   "drill_zh": "對女站網前，你推過她到底線 20 顆。",
+   "test_zh": "20 顆有 14 顆過得去、而且在界內。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.75
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "BWF 教練教材（Level 1）：平高球可以把女生逼回後場。",
+    "sources": [
+     "bwf1"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drop",
+      "to": "ff",
+      "say_zh": "對男切網前",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "orb",
+      "say_zh": "女生推到對女身後",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "clear",
+      "to": "rf",
+      "say_zh": "對女被拉到後場",
+      "move": {
+       "X": "ofront",
+       "Y": "orb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drop",
+      "to": "onb",
+      "say_zh": "切她離開的網前",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對男趕上來勉強挑",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odb",
+      "say_zh": "殺對女",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-defence",
+   "name_zh": "女守對角、男守直線的防守站位",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "defence",
+   "level": 2,
+   "goal_zh": "挑球後，讓女生站在殺球者的對角，多一點反應時間。",
+   "when_zh": "我們挑高，對男準備殺。",
+   "steps_zh": [
+    "女生挑球就挑對角，讓自己在對角",
+    "男生守直線那半邊加中路",
+    "女生站前面一點，準備擋網後往前"
+   ],
+   "stable_zh": [
+    "女生不要挑直線：挑直線自己會正對殺球",
+    "來不及換就各守一半，不要跑動中接殺",
+    "女生防守好的話，站哪邊都行"
+   ],
+   "fallback_zh": "站反了就先守好，下一拍再換。",
+   "risk_zh": "換位換到一半被殺。",
+   "drill_zh": "女生挑對角 20 顆，挑完馬上站好。",
+   "test_zh": "20 顆有 16 顆在對手擊球前站好。",
+   "roles_zh": "男生：直線＋中路；女生：對角、偏前。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.75
+    },
+    {
+     "gate": "first",
+     "value": 0.35
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "fb",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "Y",
+      "kind": "net",
+      "to": "fb",
+      "say_zh": "對女放網",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "lift",
+      "to": "orb",
+      "say_zh": "女生挑對角",
+      "move": {
+       "A": "df",
+       "B": "db"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "df",
+      "say_zh": "對男殺直線：是我們男生",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onb",
+      "say_zh": "男生擋網",
+      "move": {
+       "A": "df",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-woman-straight",
+   "name_zh": "女生封直線、男生守對角",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "front",
+   "level": 2,
+   "goal_zh": "男生殺或抽的時候，女生固定封直線和中路。",
+   "when_zh": "男生在中後場兩側擊球。",
+   "steps_zh": [
+    "看男生在哪一側，就移到那一側",
+    "拍子舉在網帶上方",
+    "對角的回球留給男生"
+   ],
+   "stable_zh": [
+    "規則只有一條：女生跟著球走",
+    "離網 1.5–2 公尺",
+    "碰不到的球直接讓"
+   ],
+   "fallback_zh": "男生在中間打，就站中間。",
+   "risk_zh": "女生追對角，直線會空。",
+   "drill_zh": "男生兩側輪流抽，女生只封直線。",
+   "test_zh": "10 顆直線回球，封到 6 顆。",
+   "roles_zh": "女生封直線與中路，男生補對角。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rb",
+      "say_zh": "對手挑到反手側",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odf",
+      "say_zh": "男生殺直線",
+      "move": {
+       "A": "back",
+       "B": "fb"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "fb",
+      "say_zh": "擋直線"
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "omc",
+      "say_zh": "女生已經在那裡",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-avoid-woman",
+   "name_zh": "避開網前女生、打對角",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "defence",
+   "level": 2,
+   "goal_zh": "對女封直線時，把球抽或擋到她碰不到的對角。",
+   "when_zh": "對女整個人移到直線。",
+   "steps_zh": [
+    "先看對女的位置",
+    "平抽對角，過她身後",
+    "打完馬上準備中路"
+   ],
+   "stable_zh": [
+    "對角路線長，要抽得更早",
+    "高度過網一個拍頭，不要貼網帶",
+    "不能每次都抽對角，要混直線"
+   ],
+   "fallback_zh": "挑高重整。",
+   "risk_zh": "抽慢了會被對男殺。",
+   "drill_zh": "對手固定一人封直線，你抽對角 20 顆。",
+   "test_zh": "20 顆有 14 顆沒被封到。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.85
+    },
+    {
+     "gate": "first",
+     "value": 0.3
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "df",
+     "B": "db",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "smash",
+      "to": "df",
+      "say_zh": "對男殺直線、對女封直線",
+      "move": {
+       "X": "oback",
+       "Y": "onb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drive",
+      "to": "ohf",
+      "say_zh": "抽到對角半場",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "對男勉強回",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "odb",
+      "say_zh": "換我們進攻",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-swap",
+   "name_zh": "男前女後時的輪轉",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "team",
+   "level": 3,
+   "goal_zh": "被迫男前女後時，不急著換回來，照一般雙打先打一輪。",
+   "when_zh": "男生追網前球、女生被調到後場。",
+   "steps_zh": [
+    "男生留在前面封網",
+    "女生在後場切或點殺中路",
+    "等對手挑高到中間，再自然換回來"
+   ],
+   "stable_zh": [
+    "女生在後場：先切、先點，不勉強重殺",
+    "口令「先打」表示不換",
+    "平常就要讓女生練後場、男生練封網"
+   ],
+   "fallback_zh": "站不住就高遠，重新平行站。",
+   "risk_zh": "邊跑邊換，兩個人都不在位置上。",
+   "drill_zh": "練習賽規定一局都男前女後。",
+   "test_zh": "連續 5 拍維持進攻，沒有空檔。",
+   "roles_zh": "男生暫時封網，女生暫時守後場。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    },
+    {
+     "gate": "first",
+     "value": 0.33
+    },
+    {
+     "gate": "chain",
+     "value": 0.7
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drop",
+      "to": "ff",
+      "say_zh": "對手切網前",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "net",
+      "to": "onb",
+      "say_zh": "男生追到網前放網",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rc",
+      "say_zh": "挑到後場：女生接",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "drop",
+      "to": "ofc",
+      "say_zh": "女生切中間",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "再挑起"
+     },
+     {
+      "by": "B",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "女生點殺中路",
+      "move": {
+       "A": "front",
+       "B": "back"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-return-roles",
+   "name_zh": "接發分工",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "receive",
+   "level": 1,
+   "goal_zh": "男生接發後馬上退，女生接發後留在前面。",
+   "when_zh": "對手發球。",
+   "steps_zh": [
+    "女生接發：推半場或放網，留在網前",
+    "男生接發：打中路或半場，打完退到後場",
+    "搭檔提前站到要去的位置"
+   ],
+   "stable_zh": [
+    "男生接發不要放貼網，放完自己回不去",
+    "女生接發第一選擇：半場直線",
+    "男生接發第一選擇：推對女身體"
+   ],
+   "fallback_zh": "沒想好就推中路。",
+   "risk_zh": "男生接完還留在前面，後場會空。",
+   "drill_zh": "兩人各接發 20 顆，接完要站到位。",
+   "test_zh": "40 顆有 34 顆在對手第三拍前站好。",
+   "roles_zh": "男接：打完退後；女接：打完留前。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.6
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "sr",
+     "B": "fb",
+     "X": "osv",
+     "Y": "ofb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "serve_s",
+      "to": "st",
+      "say_zh": "對手短發",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "ohb",
+      "say_zh": "男生推半場、馬上退",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "lift",
+      "to": "rf",
+      "say_zh": "對男往上撈",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "男生已經在後場",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-middle",
+   "name_zh": "打中間縫隙",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "mid",
+   "level": 1,
+   "goal_zh": "平抽、殺球都先打兩人中間，讓男女互相猶豫。",
+   "when_zh": "對手剛換位，或平行站防守。",
+   "steps_zh": [
+    "抽或殺向兩人中間",
+    "偏向對女那一側一點",
+    "女生封回來的中路球"
+   ],
+   "stable_zh": [
+    "中路不會出界，角度也小、好封",
+    "快過狠：速度讓他們來不及講話",
+    "中間三次，換一次邊線"
+   ],
+   "fallback_zh": "沒速度就推半場。",
+   "risk_zh": "速度慢，會被兩人都準備好。",
+   "drill_zh": "對手兩人平行站，只准打中間 20 顆。",
+   "test_zh": "20 顆有 8 顆讓對方猶豫或撞拍。",
+   "needs": [],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "BWF 教練教材（Level 1）：攻兩人之間的空隙。",
+    "sources": [
+     "bwf1"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "odf",
+     "Y": "odb"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mc",
+      "say_zh": "對手平抽",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "drive",
+      "to": "omc",
+      "say_zh": "抽中間",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "net",
+      "to": "fc",
+      "say_zh": "兩人猶豫、回高"
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "odf",
+      "say_zh": "女生壓下去",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-soft",
+   "name_zh": "軟壓網前與半場",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "mid",
+   "level": 2,
+   "goal_zh": "不硬打，用慢而低的球讓對男一直往上撈。",
+   "when_zh": "對男殺球很重，我們拚力量會輸。",
+   "steps_zh": [
+    "所有球都往下、往半場或網前",
+    "女生守網前，不讓對手放回來",
+    "等到真的高球才殺"
+   ],
+   "stable_zh": [
+    "球速慢，但過網要低",
+    "不挑高給對男：挑一次就等於給他一次殺球",
+    "兩人都要有耐心，至少 6 拍"
+   ],
+   "fallback_zh": "被逼到只能挑，就挑到對女那邊的底線。",
+   "risk_zh": "球太高，會被對女攔。",
+   "drill_zh": "二對二只准半場和網前，不准挑。",
+   "test_zh": "連續 10 拍沒有人挑高。",
+   "roles_zh": "女生守網前，男生用半場球找機會。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.8
+    }
+   ],
+   "evidence": {
+    "grade": "literature",
+    "note_zh": "混雙的網前球占 32.9%、挑球只占 13.0%：職業混雙很少把球往上送。",
+    "sources": [
+     "dshuttle2026"
+    ]
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "front",
+     "X": "oback",
+     "Y": "ofront"
+    },
+    "shots": [
+     {
+      "by": "X",
+      "kind": "drive",
+      "to": "mb",
+      "say_zh": "對手平抽",
+      "move": {
+       "X": "oback",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "push",
+      "to": "ohf",
+      "say_zh": "軟推半場",
+      "move": {
+       "A": "back",
+       "B": "fb"
+      }
+     },
+     {
+      "by": "X",
+      "kind": "net",
+      "to": "fb",
+      "say_zh": "對男往上輕擋",
+      "move": {
+       "X": "omf",
+       "Y": "ofront"
+      }
+     },
+     {
+      "by": "B",
+      "kind": "push",
+      "to": "orb",
+      "say_zh": "女生推到空的底角",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  },
+  {
+   "id": "x-flick-woman",
+   "name_zh": "偷後場發球給對方女生",
+   "disciplines": [
+    "xd"
+   ],
+   "phase": "serve",
+   "level": 2,
+   "goal_zh": "對女接發往前壓時，發到她身後，逼她在後場擊球。",
+   "when_zh": "對女接發站很前面、撲得很快。",
+   "steps_zh": [
+    "動作和短發一樣",
+    "落在她反手後場",
+    "發完兩人守好：男生守直線、女生準備往前"
+   ],
+   "stable_zh": [
+    "一局 2–3 次",
+    "弧線要過她的拍頭",
+    "發之前先告訴搭檔"
+   ],
+   "fallback_zh": "照常短發中路。",
+   "risk_zh": "太低會直接被殺。",
+   "drill_zh": "短發 4 顆混 1 顆偷後場，5 輪。",
+   "test_zh": "偷後場 10 顆有 8 顆過拍頭、沒出界。",
+   "roles_zh": "發完先平行站，對手回高再變女前男後。",
+   "needs": [
+    {
+     "gate": "split",
+     "value": 0.7
+    }
+   ],
+   "evidence": {
+    "grade": "coaching"
+   },
+   "play": {
+    "start": {
+     "A": "back",
+     "B": "sv",
+     "X": "oback",
+     "Y": "osr"
+    },
+    "shots": [
+     {
+      "by": "B",
+      "kind": "serve_l",
+      "to": "osl",
+      "say_zh": "女生偷後場發球",
+      "move": {
+       "A": "df",
+       "B": "db"
+      }
+     },
+     {
+      "by": "Y",
+      "kind": "clear",
+      "to": "rc",
+      "say_zh": "對女在後場只能回高",
+      "move": {
+       "X": "odf",
+       "Y": "odb"
+      }
+     },
+     {
+      "by": "A",
+      "kind": "smash",
+      "to": "omc",
+      "say_zh": "男生殺",
+      "move": {
+       "A": "back",
+       "B": "front"
+      }
+     }
+    ],
+    "labels": {
+     "A": "男",
+     "B": "女",
+     "X": "對男",
+     "Y": "對女"
+    }
+   }
+  }
+ ]
+}

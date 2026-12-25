@@ -212,6 +212,10 @@ def test_process_video_end_to_end():
     ts = [f["t_us"] for f in frames]
     assert all(b > a for a, b in zip(ts, ts[1:])), "時間戳要遞增"
     assert os.path.exists(os.path.join(d, "cam1_frame.jpg"))
+    h = recs[0]
+    assert h["video"]["path"] == path and h["audio"] == path, "主程式呼叫時表頭寫這台電腦上的完整路徑"
+    assert h["video"]["id"] == P.video_identity(path)["id"] and h["video"]["size_bytes"] == os.path.getsize(path)
+    assert h["producer"]["runner"] == "plugin" and h["producer"]["version"] == P.PLUGIN_VERSION
 
 
 class CountingModels(FakeModels):
@@ -333,6 +337,98 @@ def test_contract_accepted_by_rust_import():
     assert "球員 2 人" in msg, msg
 
 
+def test_rust_import_has_no_warning_on_a_complete_output():
+    # 完整轉完的骨架（最後一行是 {"type":"end",...}）交給 Rust 匯入外掛：不能被說成「疑似不完整」、不能有「不認得的類型」
+    exe = os.path.join(HERE, "..", "..", "target", "debug", "bm-plug-import" + (".exe" if os.name == "nt" else ""))
+    if not os.path.exists(exe):
+        print("（略過：匯入外掛還沒編譯）")
+        return
+    d = tempfile.mkdtemp(prefix="bm-perc-end-")
+    path, cam = _clip(d, "clip")
+    out, info = P.process_video(path, 0, d, FakeModels(*cam), P.Reporter(None), 0.0, 1.0)
+    recs = [json.loads(l) for l in open(out, encoding="utf-8")]
+    assert recs[0]["has_end_record"] is True and recs[-1]["type"] == "end"
+    job_dir = os.path.join(d, "job")
+    os.makedirs(os.path.join(job_dir, "out"))
+    job = {"protocol": 1, "plugin": "import", "project_dir": d, "out_dir": os.path.join(job_dir, "out"),
+           "inputs": {"perception_contract": {"kind": "perception_contract", "file": out, "quality": 1.0, "coverage": 1.0, "n": 1, "producer": "perception"}},
+           "params": None}
+    jp = os.path.join(job_dir, "job.json")
+    with open(jp, "w", encoding="utf-8") as f:
+        json.dump(job, f)
+    r = subprocess.run([exe, "--job", jp], capture_output=True, timeout=120)
+    res = json.load(open(os.path.join(job_dir, "out", "result.json"), encoding="utf-8"))
+    assert res["status"] == "ok", (res, r.stderr.decode("utf-8", "replace"))
+    msg = "｜".join(res.get("messages_zh", []))
+    assert "不完整" not in msg and "不認得" not in msg, msg
+
+
+def test_video_identity_matches_rust():
+    # 跟 crates/bm-core/src/contract.rs 的 video_id_tests 用同一組資料、同一個答案：兩邊算法一模一樣
+    d = tempfile.mkdtemp(prefix="bm-perc-id-")
+    for size, want in [(1000, "ht1:a63f975fb0e056fdd63f4a992ddc25672b9a3feb84ad41ed1cf9bec559ac19ea"),
+                       (3 * (1 << 20) + 123, "ht1:d03e57c2ec3552ad2ba985e5b284cd1f32bd08a6f6a5b43acefdf3ff7811685f")]:
+        p = os.path.join(d, f"v{size}.bin")
+        with open(p, "wb") as f:
+            f.write(bytes((i * 7 + 3) % 251 for i in range(size)))
+        got = P.video_identity(p)
+        assert got["id"] == want, (size, got)
+        assert got["size_bytes"] == size and got["name"] == f"v{size}.bin"
+
+
+def test_standalone_run_writes_identity_and_only_file_names():
+    # 單獨執行（Colab）：另一台裝置的完整路徑沒有意義，表頭只寫檔名；靠影片身分配回原片
+    d = tempfile.mkdtemp(prefix="bm-perc-alone-")
+    path, cam = _clip(d, "近端")
+    out = os.path.join(d, "out")
+    res = P.run_standalone([path], out, "cpu", models=FakeModels(*cam))
+    assert res[0]["ok"] and not res[0]["skipped"], res
+    assert os.path.basename(res[0]["out"]) == "近端.perception.jsonl"
+    h = json.loads(open(res[0]["out"], encoding="utf-8").readline())
+    assert h["video"]["path"] == "近端.avi" and h["audio"] == "近端.avi", h
+    assert h["video"]["id"] == P.video_identity(path)["id"] and h["video"]["duration_s"] > 0
+    assert h["producer"]["runner"] == "standalone" and h["producer"]["device"] == "cpu" and "yolox_s.onnx" in h["producer"]["models"]
+    assert not [f for f in os.listdir(out) if f.endswith(".jpg")], "單獨執行不寫手動點球場用的畫面"
+    # 再跑一次：轉好的跳過；寫到一半的（沒有結尾）重做
+    again = P.run_standalone([path], out, "cpu", skip_existing=True, models=FakeModels(*cam))
+    assert again[0]["skipped"], again
+    lines = open(res[0]["out"], encoding="utf-8").read().splitlines()
+    with open(res[0]["out"], "w", encoding="utf-8") as f:
+        f.write("\n".join(lines[:-1]) + "\n")
+    redo = P.run_standalone([path], out, "cpu", skip_existing=True, models=FakeModels(*cam))
+    assert not redo[0]["skipped"] and P.is_complete_output(res[0]["out"])
+
+
+def test_standalone_names_and_arguments():
+    assert P.out_names(["a/x.mp4", "b/x.mov", "c/y.mp4"]) == ["x.perception.jsonl", "x-2.perception.jsonl", "y.perception.jsonl"]
+    assert P.parse_standalone_args(["p", "--video", "a.mp4", "--video", "b.mp4", "--out", "o", "--skip-existing"]) == (["a.mp4", "b.mp4"], "o", "auto", True)
+    for bad in (["p", "--video", "a.mp4"], ["p", "--out", "o"], ["p", "--video", "a.mp4", "--out", "o", "--device", "tpu"], ["p", "--video"]):
+        try:
+            P.parse_standalone_args(bad)
+            raise AssertionError(f"應該拒絕：{bad}")
+        except ValueError:
+            pass
+
+
+def test_device_choice():
+    cpu, both = ["CPUExecutionProvider"], ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    assert P.pick_providers("auto", cpu) == cpu, "沒有 GPU：自動用 CPU"
+    assert P.pick_providers("auto", both) == both
+    assert P.pick_providers("cpu", both) == cpu
+    try:
+        P.pick_providers("cuda", cpu)
+        raise AssertionError("指定 GPU 卻沒有：要說清楚，不默默改用 CPU")
+    except RuntimeError as e:
+        assert "onnxruntime-gpu" in str(e)
+    os.environ.pop("BMCOACH_DETECT_STRIDE", None)
+    assert P.detect_stride_from_env("cuda") == 1 and P.detect_stride_from_env("cpu") == 3
+
+
+def test_plugin_json_version_matches_the_code():
+    manifest = json.load(open(os.path.join(HERE, "plugin.json"), encoding="utf-8"))
+    assert manifest["version"] == P.PLUGIN_VERSION, "表頭寫的版本要跟外掛說明檔一致"
+
+
 def test_corrupt_and_empty_video_give_clear_errors():
     d = tempfile.mkdtemp(prefix="bm-perc-bad-")
     bad = os.path.join(d, "broken.mp4")
@@ -451,6 +547,12 @@ def test_video_that_ends_early_is_reported_and_marked():
     assert recs[-1] == {"type": "end", "frames": info["frames"], "expected": 45}, recs[-1]
 
 if __name__ == "__main__":
+    # Windows 主控台預設 cp1252，印中文會當掉（GitHub Actions 的 Windows 就是這樣）
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (AttributeError, ValueError):
+            pass
     fails = 0
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

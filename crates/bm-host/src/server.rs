@@ -13,12 +13,13 @@ use crate::install::{self, InstallItem, InstallStatus, ItemState};
 use crate::jobs::{lock, JobKind, Jobs};
 use crate::projectops;
 use crate::registry::{self, Registry};
+use crate::tactics;
 use crate::templates;
 use bm_core::catalog::{version_cmp, Catalog, CatalogPlugin};
 use bm_core::court::Handedness;
 use bm_core::finding::{Finding, FindingLog, RevisionKind};
 use bm_core::plugin::{read_json, resolve, write_json_safe, PluginStatus, Warmup};
-use bm_core::project::{ProjectFile, SourceRef, FINDINGS_FILE, PROJECT_FILE, RUNS_FILE, SIGNALS_FILE};
+use bm_core::project::{Discipline, ProjectFile, SourceRef, FINDINGS_FILE, PROJECT_FILE, RUNS_FILE, SIGNALS_FILE};
 use bm_core::report::RunSummary;
 use bm_core::signal::{kinds, SignalIndex};
 use bm_core::time::{clock, unix_now};
@@ -36,6 +37,7 @@ pub const DEFAULT_PORT: u16 = 8737;
 const MAX_CONNS: usize = 48;
 const INDEX_HTML: &str = include_str!("../ui/index.html");
 const APP_JS: &str = include_str!("../ui/app.js");
+const TACTICS_JS: &str = include_str!("../ui/tactics.js");
 const APP_CSS: &str = include_str!("../ui/app.css");
 
 #[derive(Default)]
@@ -220,6 +222,7 @@ fn route(app: &Arc<App>, req: &mut Request, stream: &mut TcpStream) -> Response 
             return Response::bytes("text/html; charset=utf-8", INDEX_HTML.replace("__BM_TOKEN__", &app.token).into_bytes())
         }
         ("GET", "/app.js") => return Response::bytes("text/javascript; charset=utf-8", APP_JS.as_bytes().to_vec()),
+        ("GET", "/tactics.js") => return Response::bytes("text/javascript; charset=utf-8", TACTICS_JS.as_bytes().to_vec()),
         ("GET", "/app.css") => return Response::bytes("text/css; charset=utf-8", APP_CSS.as_bytes().to_vec()),
         ("GET", "/favicon.ico") => return Response { status: 204, content_type: "text/plain", body: Vec::new() },
         ("GET", "/api/ping") => return Response::json(&json!({ "app": "bmcoach", "version": bm_core::VERSION })),
@@ -273,6 +276,7 @@ fn api(app: &Arc<App>, req: &mut Request, stream: &mut TcpStream, path: &str) ->
             if let Some(r) = v.get("repo") {
                 s.repo = r.as_str().map(str::trim).filter(|x| !x.is_empty()).map(String::from);
             }
+            apply_perf_settings(&mut s, &v).map_err(bad)?;
             write_json_safe(&app.home.root.join("settings.json"), &s).map_err(|e| (500, e))?;
             *lock(&app.catalog) = CatalogCache::default();
             Ok(Response::json(&state(app, true)))
@@ -321,11 +325,28 @@ fn api(app: &Arc<App>, req: &mut Request, stream: &mut TcpStream, path: &str) ->
         ("POST", ["projects", id, "identity"]) => {
             let v = body_json(stream, req)?;
             let dir = project_dir(app, id)?;
-            let me = v["me"].as_u64().map(|x| x as u32);
+            let me = me_of(&v)?;
             let hand = if v["left_handed"].as_bool().unwrap_or(false) { Handedness::Left } else { Handedness::Right };
             projectops::set_identity(&dir, me, hand).map_err(busy_or(500))?;
             let job = app.jobs.submit_after_change(id).map_err(|e| (409, e))?;
             Ok(Response::json(&job))
+        }
+        // 打哪一種：{"discipline": "ms"|"ws"|"md"|"wd"|"xd"|null}。比較基準跟著換時才需要重新分析
+        ("POST", ["projects", id, "discipline"]) => {
+            let v = body_json(stream, req)?;
+            let dir = project_dir(app, id)?;
+            let changed = tactics::set_discipline(&dir, discipline_of(&v)?).map_err(busy_or(500))?;
+            let analyzed = dir.join(crate::run::RUN_METRICS_FILE).is_file();
+            let job = if changed && analyzed { Some(app.jobs.submit_after_change(id).map_err(|e| (409, e))?) } else { None };
+            Ok(Response::json(&json!({ "ok": true, "job": job })))
+        }
+        // 戰術庫（全部）與職業統計；加上專案時，再依那次量到的數字排順序
+        ("GET", ["tactics"]) => Ok(Response::json(&json!({ "library": tactics::library(), "reference": tactics::reference() }))),
+        ("GET", ["projects", id, "tactics", d]) => {
+            let dir = project_dir(app, id)?;
+            let d = Discipline::parse(d).ok_or(bad("項目要是 ms、ws、md、wd 或 xd"))?;
+            let metrics: std::collections::BTreeMap<String, f64> = read_json(&dir.join(crate::run::RUN_METRICS_FILE)).unwrap_or_default();
+            Ok(Response::json(&tactics::plan(d, &metrics)))
         }
         ("GET", ["templates"]) => {
             let list: Vec<templates::Summary> = templates::list(&app.home).iter().map(templates::Summary::from).collect();
@@ -348,6 +369,20 @@ fn api(app: &Arc<App>, req: &mut Request, stream: &mut TcpStream, path: &str) ->
             let t = templates::build(&name, &ps, "player").map_err(bad)?;
             let id = templates::save(&app.home, &t).map_err(|e| (500, e))?;
             Ok(Response::json(&json!({ "id": id, "name_zh": t.name_zh, "traits_zh": t.traits_zh, "n_metrics": t.metrics.len() })))
+        }
+        ("POST", ["projects", id, "name"]) => {
+            let v = body_json(stream, req)?;
+            let dir = project_dir(app, id)?;
+            let name = v["name"].as_str().ok_or(bad("需要名稱"))?;
+            projectops::set_name(&dir, name).map_err(busy_or(400))?;
+            Ok(Response::json(&json!({ "ok": true })))
+        }
+        ("POST", ["projects", id, "archive"]) => {
+            let v = body_json(stream, req)?;
+            let dir = project_dir(app, id)?;
+            let archived = v["archived"].as_bool().ok_or(bad("archived 要是 true 或 false"))?;
+            projectops::set_archived(&dir, archived).map_err(busy_or(500))?;
+            Ok(Response::json(&json!({ "ok": true })))
         }
         ("POST", ["projects", id, "template"]) => {
             let v = body_json(stream, req)?;
@@ -458,10 +493,49 @@ fn state(app: &App, reload: bool) -> Value {
         "plugins": plugins,
         "catalog": catalog_view,
         "projects": project_list(app),
+        "disciplines": Discipline::ALL.map(|d| json!({ "id": d, "name_zh": d.name_zh() })),
+        "settings": perf_settings_view(&app.home.settings()),
         "jobs": jobs,
         "busy": busy,
         "warnings": reg.warnings,
     })
+}
+
+/// 介面看得到、改得到的執行設定（都有預設值；外掛沙箱這種安全設定不放在介面上）
+fn perf_settings_view(s: &crate::home::Settings) -> Value {
+    json!({
+        "background_priority": s.background(),
+        "reserve_cores": s.reserve_cores.unwrap_or(1),
+        "stall_timeout_min": s.stall_timeout_min.unwrap_or(30),
+        "upload_limit_mb": s.upload_limit_mb.unwrap_or(20 * 1024),
+        "cores": std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2),
+    })
+}
+
+/// 從介面改執行設定：只改有給的欄位；範圍不對就整個不存，說清楚哪一欄、可以填多少。
+fn apply_perf_settings(s: &mut crate::home::Settings, v: &Value) -> Result<(), String> {
+    let int = |key: &str, lo: u64, hi: u64, what: &str| -> Result<Option<u64>, String> {
+        match v.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(x) => x.as_u64().filter(|n| (lo..=hi).contains(n)).map(Some).ok_or_else(|| format!("{what}要是 {lo} 到 {hi} 的整數")),
+        }
+    };
+    let cores = std::thread::available_parallelism().map(|n| n.get() as u64).unwrap_or(2);
+    if let Some(n) = int("reserve_cores", 0, cores.saturating_sub(1), "保留的核心數")? {
+        s.reserve_cores = Some(n as u32);
+    }
+    if let Some(n) = int("stall_timeout_min", 0, 24 * 60, "卡住判定（分鐘）")? {
+        s.stall_timeout_min = Some(n);
+    }
+    if let Some(n) = int("upload_limit_mb", 1, 1024 * 1024, "單檔上傳上限（MB）")? {
+        s.upload_limit_mb = Some(n);
+    }
+    match v.get("background_priority") {
+        None | Some(Value::Null) => {}
+        Some(Value::Bool(b)) => s.background_priority = Some(*b),
+        Some(_) => return Err("背景優先序要是 true 或 false".into()),
+    }
+    Ok(())
 }
 
 // ── 安裝 ──────────────────────────────────────────────
@@ -600,6 +674,15 @@ fn slug(name: &str) -> String {
     }
 }
 
+/// 「哪個是你」的編號：沒給或 null＝不指定；給了就要是 0 以上的整數
+/// （以前 "abc"、1.5、-1 都會被當成「不指定」，默默清掉原本的設定）。
+fn me_of(v: &Value) -> Result<Option<u32>, (u16, String)> {
+    match &v["me"] {
+        Value::Null => Ok(None),
+        x => x.as_u64().and_then(|n| u32::try_from(n).ok()).map(Some).ok_or_else(|| bad(format!("「哪個是你」的編號要是 0 以上的整數，收到 {x}"))),
+    }
+}
+
 fn new_project_dir(app: &App, name: &str) -> Result<String, String> {
     let base = format!("{}-{}", stamp(unix_now()), slug(name));
     for i in 0..100 {
@@ -610,6 +693,14 @@ fn new_project_dir(app: &App, name: &str) -> Result<String, String> {
         }
     }
     Err("無法建立專案資料夾".into())
+}
+
+/// 沒填或 null＝還不知道；填了就一定要認得，不默默忽略。
+fn discipline_of(v: &Value) -> Result<Option<Discipline>, (u16, String)> {
+    match &v["discipline"] {
+        Value::Null => Ok(None),
+        x => x.as_str().and_then(Discipline::parse).map(Some).ok_or(bad("項目要是 ms、ws、md、wd 或 xd")),
+    }
 }
 
 fn create_project(app: &App, v: &Value) -> ApiResult {
@@ -647,12 +738,18 @@ fn create_project(app: &App, v: &Value) -> ApiResult {
         let first = Path::new(sources[0].path.as_str()).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         format!("分析 {first}")
     });
-    let me = v["me"].as_u64().map(|x| x as u32);
+    let me = me_of(v)?;
+    let discipline = discipline_of(v)?;
     let hand = if v["left_handed"].as_bool().unwrap_or(false) { Handedness::Left } else { Handedness::Right };
+    // 檢查（含骨架配回原片）全部過了，才在專案區保留資料夾：失敗時不會留下空資料夾
+    let prepared = projectops::prepare(sources).map_err(bad)?;
     let id = new_project_dir(app, &name).map_err(|e| (500, e))?;
     let dir = app.home.projects().join(&id);
-    // 「哪個是你」清單（tracks.json）由 projectops::create 寫，命令列建的專案也有
-    projectops::create(&dir, sources, me, hand, Some(name)).map_err(bad)?;
+    // 「哪個是你」清單（tracks.json）由 projectops 寫，命令列建的專案也有
+    projectops::create_prepared(&dir, prepared, me, hand, Some(name)).map_err(bad)?;
+    if discipline.is_some() {
+        tactics::set_discipline(&dir, discipline).map_err(|e| (500, e))?;
+    }
     let job = if v["run"].as_bool().unwrap_or(true) { Some(app.jobs.submit(&id, JobKind::Analyze, false).map_err(|e| (409, e))?) } else { None };
     Ok(Response::json(&json!({ "id": id, "job": job })))
 }
@@ -804,6 +901,7 @@ fn project_list(app: &App) -> Vec<Value> {
                 created,
                 json!({
                     "id": id, "name": name, "created_unix": created, "sources": sources,
+                    "archived": pf.as_ref().is_some_and(|p| p.archived),
                     "me": pf.as_ref().and_then(|p| p.me),
                     "last_run": runs.last().map(|r| json!({ "run": r.run, "started_unix": r.started_unix, "total_ms": r.total_ms })),
                     "n_findings": log.ranked().len(),
@@ -931,6 +1029,7 @@ fn project_detail(app: &App, id: &str) -> ApiResult {
         "modules": modules,
         "name": pf.as_ref().and_then(|p| p.name.clone()).unwrap_or_else(|| id.to_string()),
         "template": tpl_view,
+        "disciplines": Discipline::ALL.map(|d| json!({ "id": d, "name_zh": d.name_zh() })),
         "shadows": shadows,
         "has_metrics": !metrics.is_empty(),
         "has_frame": frame_path(&dir).is_some(),

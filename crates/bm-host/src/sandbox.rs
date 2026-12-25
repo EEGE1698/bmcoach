@@ -17,8 +17,11 @@ const ENV_KEEP: &[&str] = &[
     "LD_LIBRARY_PATH", "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE",
     "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
     // 本程式自己的設定：只列外掛會讀的（自訂的 BMCOACH_ 開頭變數，例如權杖，不會跟著過去）
-    "BMCOACH_DETECT_STRIDE", "BMCOACH_MODELS", "BMCOACH_PYTHON",
+    "BMCOACH_DETECT_STRIDE", "BMCOACH_MODELS", "BMCOACH_PYTHON", "BMCOACH_DEVICE",
 ];
+/// 主程式在清空環境之後另外設定的（見 `run.rs`），不必放行
+#[cfg(test)]
+const ENV_SET_BY_HOST: &[&str] = &["BMCOACH_HOME", "BMCOACH_THREADS"];
 const ENV_KEEP_PREFIX: &[&str] = &["LC_", "CUDA_", "NVIDIA_"];
 
 /// 清空環境變數再放回白名單；暫存資料夾指到工作資料夾裡（不用系統共用的暫存區）。
@@ -242,10 +245,45 @@ mod linux {
 
 #[cfg(test)]
 mod tests {
-    use super::declared_writes;
+    use super::{declared_writes, ENV_KEEP, ENV_SET_BY_HOST};
+    use std::path::Path;
 
     fn tmp(name: &str) -> std::path::PathBuf {
         std::env::temp_dir().join(format!("bm-sandbox-{name}-{}-{}", std::process::id(), bm_core::time::unix_now()))
+    }
+
+    /// 外掛讀的 BMCOACH_ 環境變數都要能穿過沙箱（或由主程式另外設定）；
+    /// 漏了的話，開著沙箱時使用者的設定會被默默清掉（例：BMCOACH_DEVICE=cuda 變回自動）。
+    #[test]
+    fn every_variable_a_plugin_reads_survives_the_scrub() {
+        fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+            for e in std::fs::read_dir(dir).unwrap().flatten() {
+                let p = e.path();
+                let name = e.file_name().to_string_lossy().into_owned();
+                if p.is_dir() {
+                    if name != "target" && !name.starts_with('.') {
+                        walk(&p, out);
+                    }
+                } else if (name.ends_with(".py") || name.ends_with(".rs")) && !name.starts_with("test_") {
+                    out.push(p);
+                }
+            }
+        }
+        let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+        let mut files = Vec::new();
+        walk(&plugins, &mut files);
+        let mut seen = std::collections::BTreeSet::new();
+        for f in files {
+            let text = std::fs::read_to_string(&f).unwrap_or_default();
+            for (i, _) in text.match_indices("BMCOACH_") {
+                let name: String = text[i..].chars().take_while(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || *c == '_').collect();
+                seen.insert((name, f.display().to_string()));
+            }
+        }
+        assert!(seen.iter().any(|(n, _)| n == "BMCOACH_DEVICE"), "掃描沒找到任何外掛讀的變數，路徑不對？{plugins:?}");
+        for (name, file) in &seen {
+            assert!(ENV_KEEP.contains(&name.as_str()) || ENV_SET_BY_HOST.contains(&name.as_str()), "{file} 讀 {name}，但沙箱會把它清掉");
+        }
     }
 
     #[test]
